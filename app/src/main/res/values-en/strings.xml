@@ -754,4 +754,14 @@
     <string name="activities_switch_title">Switch activity?</string>
     <string name="activities_switch_help">The current session will be saved as an early stop before starting the new activity.</string>
     <string name="activities_switch_confirm">Save current session and switch</string>
+    <string name="ux_pending">Not started</string>
+    <string name="ux_paused">Paused</string>
+    <string name="ux_done_again">Done · You can do it again</string>
+    <string name="ux_again">Do it again</string>
+    <string name="ux_timer_remaining">%1$s remaining</string>
+    <string name="ux_timer_paused">Paused · %1$s remaining</string>
+    <string name="ux_delete_title">Delete activity?</string>
+    <string name="ux_delete_help">Remove “%1$s” from the repeating schedule. You can undo after deleting.</string>
+    <string name="ux_deleted">Removed “%1$s” from the schedule.</string>
+    <string name="ux_delete_confirm">Confirm deletion</string>
 </resources>

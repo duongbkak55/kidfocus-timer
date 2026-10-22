@@ -80,4 +80,16 @@ class AlarmSchedulerTest {
         withManager(manager).scheduleTask(task(3))
         verify(exactly = 1) { manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, any(), any()) }
     }
+
+    @Test fun `restoring a reminder less than one minute away keeps today and does not duplicate alarms`() {
+        val context = RuntimeEnvironment.getApplication()
+        val future = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, 1) }
+        val near = task(93, setOf(future.get(java.util.Calendar.DAY_OF_WEEK))).copy(
+            hour = future.get(java.util.Calendar.HOUR_OF_DAY), minute = future.get(java.util.Calendar.MINUTE))
+        val scheduler = AlarmScheduler(context)
+        scheduler.scheduleTask(near); scheduler.scheduleTask(near)
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertEquals(1, alarms.size)
+        assertTrue(alarms.single().triggerAtTime - System.currentTimeMillis() in 1..60_000)
+    }
 }

@@ -79,4 +79,74 @@ class ActivityPersistenceTest {
         model.busy.first { !it }
         assertTrue(model.error.value); assertTrue(db.scheduledTaskDao().getAllForSync().isEmpty())
     }
+
+    @Test fun deleteAndUndoRestoreSameTaskIdAndDisabledStateWithoutTouchingSessions() = runTest(dispatcher) {
+        val disabled = task.copy(enabled = false)
+        tasks.save(disabled)
+        db.sessionDao().insertSession(SessionEntity(durationSeconds = 60, isFocus = true, timestampMillis = 1, taskId = "7"))
+        val model = create()
+        var navigated = false
+        model.delete(com.kidfocus.timer.domain.activity.Activity.Task(disabled)) { navigated = true }
+        model.busy.first { !it }
+        assertTrue(navigated); assertTrue(db.scheduledTaskDao().getAllForSync().isEmpty())
+        model.undoDelete(); model.busy.first { !it }
+        assertEquals(disabled, db.scheduledTaskDao().getAllForSync().single().toDomain())
+        assertEquals(1, db.sessionDao().getAllForSync().size); assertNull(model.deleted.value)
+    }
+    @Test fun routineDeleteAndUndoRestoreCompletionForeignKeysAndPreserveIds() = runTest(dispatcher) {
+        val routine = routines.save(RoutineEntity(title = "Reading", deadlineMinutes = 960, repeatDaysMask = 127))
+        val completion = RoutineCompletionEntity(id = 19, routineId = routine.id, occurrenceDate = "2026-10-23", scheduledDeadlineMillis = 1, completedAtMillis = 2, status = "ON_TIME")
+        db.routineDao().insertAllCompletions(listOf(completion))
+        val model = create()
+        model.delete(com.kidfocus.timer.domain.activity.Activity.Routine(routine)); model.busy.first { !it }
+        assertTrue(db.routineDao().getAllCompletionsForSync().isEmpty())
+        model.undoDelete(); model.busy.first { !it }
+        assertEquals(routine, routines.getById(routine.id))
+        assertEquals(completion, db.routineDao().getAllCompletionsForSync().single())
+    }
+    @Test fun failedDeleteKeepsRecordAndDoesNotNavigateOrOfferFalseUndo() = runTest(dispatcher) {
+        tasks.save(task)
+        val failing = mockk<ScheduledTaskRepository>()
+        every { failing.allTasks } returns MutableStateFlow(listOf(task))
+        coEvery { failing.delete(any()) } throws IllegalStateException("storage")
+        val model = create(failing)
+        model.delete(com.kidfocus.timer.domain.activity.Activity.Task(task)) { fail("Must retain editor") }
+        model.busy.first { !it }
+        assertTrue(model.error.value); assertNull(model.deleted.value)
+        assertEquals(task, db.scheduledTaskDao().getAllForSync().single().toDomain())
+    }
+    @Test fun editingDisabledTaskDoesNotEnableOrScheduleItAndDuplicateTapSavesOnce() = runTest(dispatcher) {
+        val disabled = task.copy(enabled = false)
+        tasks.save(disabled)
+        val model = create()
+        var callbacks = 0
+        model.saveTimed(disabled.copy(name = "New name")) { callbacks++ }
+        model.saveTimed(disabled.copy(name = "Duplicate")) { callbacks++ }
+        model.busy.first { !it }
+        assertEquals(1, callbacks)
+        assertEquals("New name", db.scheduledTaskDao().getAllForSync().single().name)
+        assertFalse(db.scheduledTaskDao().getAllForSync().single().enabled)
+        verify(exactly = 0) { alarms.scheduleTask(any()) }
+    }
+
+    @Test fun skipCancelsVisibleReminderAndUndoClearsOnlySameOccurrenceThenSchedulesOnce() = runTest(dispatcher) {
+        tasks.save(task)
+        val date = java.time.LocalDate.now()
+        val skip = com.kidfocus.timer.domain.daylog.DayLogEntry(profileId = "default", date = date, taskId = task.id, name = task.name,
+            category = com.kidfocus.timer.domain.daylog.DayLogCategory.STUDY, startMinute = 1200,
+            source = com.kidfocus.timer.domain.daylog.DayLogSource.SKIP, createdAt = 1)
+        val duplicate = skip.copy(id = "other-skip")
+        val otherDay = skip.copy(id = "other-day", date = date.minusDays(1))
+        val otherKind = skip.copy(id = "routine-skip", category = com.kidfocus.timer.domain.daylog.DayLogCategory.ROUTINE)
+        every { logs.observe("default") } returns MutableStateFlow(listOf(skip, duplicate, otherDay, otherKind))
+        coEvery { logs.add(any()) } just Runs
+        coEvery { logs.delete(any(), any()) } just Runs
+        val model = create()
+        model.skip(com.kidfocus.timer.domain.activity.Activity.Task(task)); model.busy.first { !it }
+        verify(exactly = 1) { alarms.cancelNotification(task) }
+        model.undo(skip); model.busy.first { !it }
+        coVerify(exactly = 1) { logs.delete(skip.id, "default"); logs.delete(duplicate.id, "default") }
+        coVerify(exactly = 0) { logs.delete(otherDay.id, any()); logs.delete(otherKind.id, any()) }
+        verify(exactly = 1) { alarms.scheduleTask(task) }
+    }
 }

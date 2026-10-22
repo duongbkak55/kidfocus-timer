@@ -86,6 +86,7 @@ fun TaskEditScreen(
     val savedTasks by viewModel.tasks.collectAsState()
 
     var useTimer by remember(task.id) { mutableStateOf(true) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var confirmNoTimer by remember { mutableStateOf<ScheduledTask?>(null) }
     val saving by (activityViewModel?.busy ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
     val saveError by (activityViewModel?.error ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
@@ -340,7 +341,7 @@ fun TaskEditScreen(
             if (!isNew) {
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
-                    onClick = { viewModel.deleteTask(task); onBack() },
+                    onClick = { confirmDelete = true }, enabled = !saving,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) {
@@ -378,6 +379,15 @@ fun TaskEditScreen(
             },
         )
     }
+    if (confirmDelete) androidx.compose.material3.AlertDialog(onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(R.string.ux_delete_title)) },
+        text = { Text(stringResource(R.string.ux_delete_help, task.name)) },
+        confirmButton = { androidx.compose.material3.TextButton(enabled = !saving, onClick = {
+            confirmDelete = false
+            if (activityViewModel != null) activityViewModel.delete(com.kidfocus.timer.domain.activity.Activity.Task(task), onBack)
+            else { viewModel.deleteTask(task); onBack() }
+        }) { Text(stringResource(R.string.ux_delete_confirm)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } })
     confirmNoTimer?.let { updated ->
         androidx.compose.material3.AlertDialog(onDismissRequest = { confirmNoTimer = null },
             title = { Text(stringResource(R.string.activities_no_timer)) },

@@ -16,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import com.kidfocus.timer.domain.activity.Activity
-import com.kidfocus.timer.domain.daylog.DayLogSource
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -27,8 +26,6 @@ class TaskAlarmReceiver : BroadcastReceiver() {
     @Inject lateinit var dayLogs: com.kidfocus.timer.data.repository.DayLogRepository
 
     override fun onReceive(context: Context, intent: Intent) {
-        val taskName = intent.getStringExtra(EXTRA_TASK_NAME) ?: return
-        val emoji = intent.getStringExtra(EXTRA_TASK_EMOJI) ?: ""
         val taskId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
         val dayOfWeek = intent.getIntExtra(EXTRA_DAY_OF_WEEK, -1)
 
@@ -42,11 +39,8 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                     val task = tasks.find { it.id == taskId }
                     task?.let {
                         val activity = Activity.Task(it)
-                        val suppressed = dayLogs.observe(it.childProfileId).first().any { entry ->
-                            activity.matches(entry, java.time.LocalDate.now()) && (entry.source == DayLogSource.SKIP ||
-                                entry.source == DayLogSource.TIMER_DONE || entry.source == DayLogSource.MANUAL && entry.endMinute != null)
-                        }
-                        if (!suppressed) showNotification(context, taskName, emoji)
+                        val notify = com.kidfocus.timer.domain.activity.shouldRemind(activity, java.time.LocalDate.now(), dayLogs.observe(it.childProfileId).first())
+                        if (notify) showNotification(context, it.name, it.emoji)
                         alarmScheduler.scheduleTask(it)
                     }
                 } finally {

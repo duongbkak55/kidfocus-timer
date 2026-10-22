@@ -1,3 +1,5 @@
+import { activityChangeDocs } from "./activity-change.mjs";
+import { focusResultDocs, canFinishLog } from "./focus-result.mjs";
 import {
   initializeApp,
   type FirebaseApp,
@@ -380,6 +382,32 @@ export class CloudStore {
       throw error;
     }
   }
+  async changeActivity(kind: "tasks" | "routines", entity: Entity, deleted: boolean, completions: Entity[] = []): Promise<void> {
+    const initial = activityChangeDocs(kind, entity, deleted, completions, { nowMillis: Date.now(), deviceId: deviceId() });
+    await runTransaction(this.db, async tx => {
+      const snapshots = await Promise.all(initial.map(row => tx.get(doc(this.root(), row.kind, row.doc!.id))));
+      if (!deleted && snapshots[0].exists() && !snapshots[0].data()?.deleted) throw Error("Mục vừa thay đổi; hãy mở lại lịch.");
+      const version = Math.max(Date.now(), ...snapshots.map(row => Number(row.data()?.updatedAtMillis ?? 0) + 1));
+      const rows = activityChangeDocs(kind, entity, deleted, completions, { nowMillis: version, deviceId: deviceId() });
+      rows.forEach(row => { tx.set(doc(this.root(), row.kind, row.doc!.id), row.doc!.data); });
+    });
+  }
+  async finishFocusResult(session: Entity, log: Entity, completion: Entity | null = null): Promise<void> {
+    const rows = focusResultDocs(session, log, completion, { nowMillis: Date.now(), deviceId: deviceId() });
+    await runTransaction(this.db, async tx => {
+      const snapshots = await Promise.all(rows.map(row => tx.get(doc(this.root(), row.kind, row.doc!.id))));
+      for (let i = 0; i < rows.length; i++) {
+        const { kind, doc: value } = rows[i];
+        const snapshot = snapshots[i];
+        const remote = snapshot.exists() ? (kind === "dayLogs" ? extraSync.fromDoc("dayLogs", value!.id, snapshot.data()) : reference.fromDoc(kind as CollectionName, value!.id, snapshot.data())) : null;
+        if (kind === "dayLogs" && !canFinishLog(remote)) continue;
+        const candidate = kind === "dayLogs" ? extraSync.toDoc("dayLogs", log, { nowMillis: Math.max(Date.now(), (remote?.updatedAtMillis ?? 0) + 1), deviceId: deviceId() }) : value;
+        const local = kind === "dayLogs" ? extraSync.fromDoc("dayLogs", candidate!.id, candidate!.data) : reference.fromDoc(kind as CollectionName, candidate!.id, candidate!.data);
+        const winner = kind === "dayLogs" ? extraSync.pickWinner("dayLogs", local, remote) : reference.pickWinner(kind as CollectionName, local, remote);
+        if (winner === "local") tx.set(doc(this.root(), kind, candidate!.id), candidate!.data);
+      }
+    });
+  }
   async replaceTaskWithRoutine(task: Entity, routine: Entity): Promise<void> {
     const options = { nowMillis: Date.now(), deviceId: deviceId() };
     const replacement = reference.toDoc("routines", routine, options);
@@ -486,4 +514,4 @@ export class CloudStore {
 }
 
 export type AppStore = Pick<CloudStore,
-  "write" | "writeExtra" | "replaceTaskWithRoutine" | "retry" | "reimport" | "importGuestLearning">;
+  "write" | "writeExtra" | "changeActivity" | "finishFocusResult" | "replaceTaskWithRoutine" | "retry" | "reimport" | "importGuestLearning">;

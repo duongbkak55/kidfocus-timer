@@ -19,7 +19,7 @@ import com.kidfocus.timer.ui.components.TaskVisual
 @Composable
 fun ActivitiesScreen(items: List<Activity>, busy: Boolean, error: Boolean, onBack: () -> Unit,
     onAdd: () -> Unit, onEdit: (Activity) -> Unit, onMerge: (Pair<Activity.Task, Activity.Routine>) -> Unit,
-    onAdjust: () -> Unit, onCompare: () -> Unit) {
+    onAdjust: () -> Unit, onCompare: () -> Unit, deletedName: String? = null, onUndoDelete: () -> Unit = {}) {
     var merging by remember { mutableStateOf<Pair<Activity.Task, Activity.Routine>?>(null) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -31,6 +31,10 @@ fun ActivitiesScreen(items: List<Activity>, busy: Boolean, error: Boolean, onBac
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().testTag("activities_add")) { Text(stringResource(R.string.activities_add)) }
             OutlinedButton(onClick = onAdjust, modifier = Modifier.fillMaxWidth().testTag("activities_ai")) { Text(stringResource(R.string.activities_ai)) }
             OutlinedButton(onClick = onCompare, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.daylog_actual_and_compare)) }
+            deletedName?.let { name ->
+                Text(stringResource(R.string.ux_deleted, name))
+                TextButton(onClick = onUndoDelete, enabled = !busy, modifier = Modifier.testTag("activity_undo_delete")) { Text(stringResource(R.string.smart_undo)) }
+            }
             if (error) Text(stringResource(R.string.activities_error), color = MaterialTheme.colorScheme.error)
         }
         items(duplicateActivities(items), key = { "duplicate:${it.first.key}:${it.second.key}" }) { pair ->
@@ -71,17 +75,20 @@ fun ActivitiesScreen(items: List<Activity>, busy: Boolean, error: Boolean, onBac
 fun ActivityTodayCards(items: List<Activity>, entries: List<com.kidfocus.timer.domain.daylog.DayLogEntry>,
     completions: List<com.kidfocus.timer.data.database.RoutineCompletionEntity>, busy: Boolean,
     onFocus: (Activity) -> Unit, onComplete: (Activity) -> Unit, onSkip: (Activity) -> Unit,
-    onUndo: (com.kidfocus.timer.domain.daylog.DayLogEntry) -> Unit, runningKey: String? = null) {
+    onUndo: (com.kidfocus.timer.domain.daylog.DayLogEntry) -> Unit, runningKey: String? = null, timerState: com.kidfocus.timer.domain.model.TimerState? = null) {
     val today = java.time.LocalDate.now()
     val day = com.kidfocus.timer.domain.schedule.DayCodec.toCalendar(today.dayOfWeek)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items.filter { it.enabled && day in it.days }.forEach { item ->
             val actual = entries.filter { item.matches(it, today) }
-            val done = actual.any { it.source == com.kidfocus.timer.domain.daylog.DayLogSource.TIMER_DONE ||
-                it.source == com.kidfocus.timer.domain.daylog.DayLogSource.MANUAL && it.endMinute != null } ||
-                item is Activity.Routine && completions.any { it.routineId == item.id && it.occurrenceDate == today.toString() }
+            val snapshot = timerState ?: com.kidfocus.timer.domain.model.TimerState(
+                phase = com.kidfocus.timer.domain.model.TimerPhase.Focus,
+                isRunning = item.key == runningKey, activityKey = runningKey)
+            val currentStatus = activityStatus(item, today, entries, completions, snapshot)
+            val done = currentStatus == ActivityStatus.DONE
             val skip = actual.firstOrNull { it.source == com.kidfocus.timer.domain.daylog.DayLogSource.SKIP }
-            val running = item.key == runningKey || actual.any { it.source == com.kidfocus.timer.domain.daylog.DayLogSource.TIMER && it.endMinute == null }
+                .takeIf { currentStatus == ActivityStatus.SKIPPED }
+            val running = currentStatus in setOf(ActivityStatus.RUNNING, ActivityStatus.PAUSED)
             val task = item.asTimelineTask()
             OutlinedCard(Modifier.fillMaxWidth().testTag("home_activity_${item.key}")) {
                 Column(Modifier.padding(12.dp)) {
@@ -90,16 +97,10 @@ fun ActivityTodayCards(items: List<Activity>, entries: List<com.kidfocus.timer.d
                         Column(Modifier.weight(1f)) {
                             Text(item.name, style = MaterialTheme.typography.titleMedium)
                             Text("%02d:%02d".format(item.minute / 60, item.minute % 60))
-                            Text(when {
-                                done -> stringResource(R.string.daily_completed)
-                                skip != null -> stringResource(R.string.daily_skipped_today)
-                                running -> stringResource(R.string.daily_in_progress)
-                                item.timer != null -> stringResource(R.string.activities_timer_minutes, item.timer!!)
-                                else -> stringResource(R.string.activities_no_timer)
-                            })
+                            Text(com.kidfocus.timer.ui.components.activityStatusLabel(currentStatus))
                         }
                     }
-                    if ((item.timer != null || running) && skip == null) TextButton(onClick = { onFocus(item) }, enabled = !busy) { Text(stringResource(if (running) R.string.activities_return else R.string.daily_start)) }
+                    if ((item.timer != null || running) && skip == null) TextButton(onClick = { onFocus(item) }, enabled = !busy) { Text(stringResource(if (running) R.string.activities_return else if (done) R.string.ux_again else R.string.daily_start)) }
                     if (!done && !running) {
                         if (skip == null) TextButton(onClick = { onComplete(item) }, enabled = !busy) { Text(stringResource(R.string.activities_done)) }
                         TextButton(onClick = { if (skip == null) onSkip(item) else onUndo(skip) }, enabled = !busy) {

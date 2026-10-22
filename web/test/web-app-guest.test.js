@@ -135,7 +135,7 @@ test("guest can create a schedule offline and resume it after reopening", async 
   await page.getByRole("button", { name: "Lưu hoạt động" }).click();
   await page.getByText("Đọc sách thử").first().waitFor();
   await page.locator(".bottom-nav").getByRole("button", { name: "Tập trung" }).click();
-  await page.getByLabel("Hoạt động").selectOption({ label: "⭐ Đọc sách thử" });
+  await page.getByLabel("Hoạt động").selectOption({ label: "⭐ Đọc sách thử · Chưa làm" });
   await page.getByRole("button", { name: "Bắt đầu" }).click();
   await page.getByRole("button", { name: "Tạm dừng" }).waitFor();
   await page.waitForTimeout(1100);

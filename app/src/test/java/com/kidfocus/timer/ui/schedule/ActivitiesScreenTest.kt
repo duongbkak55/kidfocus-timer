@@ -54,4 +54,39 @@ class ActivitiesScreenTest {
         compose.onNodeWithText(compose.activity.getString(R.string.daily_skip_today)).assertDoesNotExist()
     }
 
+
+    @Test fun pausedTimerCardReturnsAndHomeCardReflectsSharedPausedState() {
+        var returned = false
+        val state = TimerState(TimerPhase.Focus, 1500, 1234, isPaused = true, activityKey = "tasks:7", activityName = "Music practice")
+        compose.setContent { KidFocusTheme {
+            androidx.compose.foundation.layout.Column {
+                com.kidfocus.timer.ui.components.ActiveTimerCard(state, { returned = true })
+                ActivityTodayCards(listOf(Activity.Task(task)), emptyList(), emptyList(), false, {}, {}, {}, {}, timerState = state)
+            }
+        } }
+        compose.onNodeWithTag("active_timer_return").performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.ux_paused)).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.daily_skip_today)).assertDoesNotExist()
+        compose.runOnIdle { assertTrue(returned) }
+    }
+    @Test fun deletedActivityOffersExplicitUndo() {
+        var undone = false
+        compose.setContent { KidFocusTheme {
+            androidx.compose.foundation.layout.Column {
+                ActivitiesScreen(emptyList(), false, false, {}, {}, {}, {}, {}, {}, deletedName = "Music practice", onUndoDelete = { undone = true })
+            }
+        } }
+        compose.onNodeWithTag("activity_undo_delete").performClick()
+        compose.runOnIdle { assertTrue(undone) }
+    }
+
+    @Test fun doneActivityShowsDoneAndDoAgainInsteadOfNormalStart() {
+        val entry = com.kidfocus.timer.domain.daylog.DayLogEntry(profileId = "default", date = java.time.LocalDate.now(), taskId = 7,
+            name = "Music practice", category = com.kidfocus.timer.domain.daylog.DayLogCategory.STUDY, startMinute = 960, endMinute = 965,
+            source = com.kidfocus.timer.domain.daylog.DayLogSource.TIMER_DONE, createdAt = 1)
+        compose.setContent { KidFocusTheme { ActivityTodayCards(listOf(Activity.Task(task)), listOf(entry), emptyList(), false, {}, {}, {}, {}, timerState = TimerState.IDLE) } }
+        compose.onNodeWithText(compose.activity.getString(R.string.ux_done_again)).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.ux_again)).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.daily_start)).assertDoesNotExist()
+    }
 }

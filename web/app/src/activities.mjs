@@ -34,3 +34,22 @@ export function matchesOccurrence(item, entry, date) {
 export function isFinishedEntry(entry) {
   return !entry.deleted && (entry.source === "TIMER_DONE" || entry.source === "MANUAL" && entry.end_minute != null);
 }
+
+/** @param {any} item @param {string} date @param {any} data @param {any} run */
+export function occurrenceStatus(item, date, data, run = null) {
+  const focus = focusEntity(item);
+  if (run && run.task.id === focus.id && run.task.childProfileId === item.entity.childProfileId &&
+      (!run.createdAt || localDate(run.createdAt) === date)) return run.paused ? "Tạm dừng" : "Đang làm";
+  const actual = data.dayLogs.filter(row => !row.deleted && matchesOccurrence(item, row.entity, date));
+  const completion = item.kind === "routines" && data.completions.some(row => !row.deleted && row.entity.routineId === item.entity.id && row.entity.occurrenceDate === date);
+  const session = data.sessions.some(row => !row.deleted && row.entity.completed && row.entity.childProfileId === item.entity.childProfileId &&
+    String(row.entity.taskId) === (item.kind === "routines" ? `routine:${item.entity.id}` : String(item.entity.id)) && localDate(row.entity.timestampMillis) === date);
+  if (completion || session || actual.some(row => isFinishedEntry(row.entity))) return "✓ Đã hoàn thành";
+  if (actual.some(row => row.entity.source === "SKIP")) return "Bỏ qua hôm nay";
+  if (actual.some(row => row.entity.end_minute != null)) return "Đã ghi nhận";
+  return "Chưa làm";
+}
+function localDate(millis) {
+  const d = new Date(Number(millis));
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}

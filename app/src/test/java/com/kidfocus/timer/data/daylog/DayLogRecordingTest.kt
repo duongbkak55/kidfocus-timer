@@ -174,4 +174,31 @@ class DayLogRecordingTest {
         assertEquals(0, logs.observe("default").first().count { !it.deleted })
     }
 
+
+    @Test fun routineFocusKeepsNamespaceAndHistoryLinkWhileRestartRemovesOnlyMatchingSkip() = runTest {
+        val tasks = ScheduledTaskRepository(db.scheduledTaskDao())
+        val routines = RoutineRepository(db.routineDao())
+        val task = ScheduledTask(7, TaskType.READING, "Read", "x", 16, 0, (1..7).toSet(), 25, 5)
+        tasks.save(task)
+        val routine = RoutineEntity(id = 7, title = "Daily read", deadlineMinutes = 960, repeatDaysMask = 127)
+        db.routineDao().insert(routine)
+        fun skip(category: DayLogCategory) = DayLogEntry(profileId = "default", date = LocalDate.parse("2026-09-28"), taskId = 7,
+            name = "Skip", category = category, startMinute = 960, source = DayLogSource.SKIP, createdAt = 1)
+        val taskSkip = skip(DayLogCategory.STUDY); val routineSkip = skip(DayLogCategory.ROUTINE)
+        logs.add(taskSkip); logs.add(routineSkip)
+        val real = TimerDayLogRecorder(logs, tasks, routines)
+        val context = real.start(null, "Daily read", millis("2026-09-28T16:00:00"), zone, routineId = routine.id)
+        real.finish(millis("2026-09-28T16:03:00"), zone, completed = true)
+        val actual = logs.get(context.logId!!)!!
+        assertEquals(7L, actual.taskId); assertEquals(DayLogCategory.ROUTINE, actual.category)
+        assertEquals(DayLogSource.TIMER_DONE, actual.source)
+        assertFalse(logs.get(taskSkip.id)!!.deleted); assertTrue(logs.get(routineSkip.id)!!.deleted)
+        RecordSessionUseCase(SessionRepository(db.sessionDao()))(180, true, scheduledTaskId = context.taskId,
+            taskTitle = context.taskTitle, activityId = context.sessionTaskId)
+        val session = db.sessionDao().getAllForSync().single()
+        assertNull(session.scheduledTaskId); assertEquals("routine:7", session.taskId)
+        db.childProfileDao().upsert(ChildProfileEntity.default())
+        RoutineRepository(db.routineDao(), logs, db.childProfileDao()).complete(routine, actual.date, millis("2026-09-28T16:03:00"), zone)
+        assertEquals(1, logs.observe("default").first().count { it.source != DayLogSource.SKIP })
+    }
 }

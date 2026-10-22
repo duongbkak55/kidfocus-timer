@@ -55,8 +55,8 @@ class TimerViewModel @Inject constructor(
 
     private fun requestFocus(key: String?, start: () -> Unit) {
         val state = _timerState.value
-        if (state.phase.isFocus && (state.isRunning || state.isPaused)) {
-            if (key != null && key == _activeActivityKey.value) return
+        if (state.isRunning || state.isPaused) {
+            if (state.phase.isFocus && key != null && key == _activeActivityKey.value) return
             pendingFocusStart = start
             _focusSwitchRequested.value = true
         } else start()
@@ -80,6 +80,11 @@ class TimerViewModel @Inject constructor(
     // ---- Service binding -----------------------------------------------------------------------
 
     private var timerBinder: TimerService.TimerBinder? = null
+    private var serviceSubscription: kotlinx.coroutines.Job? = null
+    private val _breakNotNeeded = MutableStateFlow(false)
+    val breakNotNeeded = _breakNotNeeded.asStateFlow()
+    private var breakDefaultRequest: Int? = null
+    private var pendingBreakSeconds: Int? = null
     private var lastRecordedTotalSeconds: Int = -1
     private var awaitingPhase: TimerPhase? = null
     private var isBound = false
@@ -91,13 +96,18 @@ class TimerViewModel @Inject constructor(
             val binder = service as? TimerService.TimerBinder ?: return
             timerBinder = binder
 
-            binder.timerState
+            serviceSubscription?.cancel()
+            onTimerStateUpdated(binder.timerState.value)
+            serviceSubscription = binder.timerState
                 .onEach { state -> onTimerStateUpdated(state) }
                 .launchIn(viewModelScope)
+            startRequestedBreakIfReady()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
+            serviceSubscription?.cancel()
             timerBinder = null
+            isBound = false
         }
     }
 
@@ -111,6 +121,12 @@ class TimerViewModel @Inject constructor(
         if (awaitingPhase != null && state.isFinished) return
         if (awaitingPhase == state.phase && state.remainingSeconds > 0) awaitingPhase = null
         _timerState.update { state }
+        _activeActivityKey.value = state.activityKey.takeIf { state.isRunning || state.isPaused }
+        // Recover the routine link when the Activity/ViewModel is recreated around a live service.
+        if (state.phase.isFocus && state.activityKey?.startsWith("routines:") == true) {
+            linkedRoutineId = state.activityKey.removePrefix("routines:").toLongOrNull()
+            linkedOccurrenceDate = state.occurrenceDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        }
 
         // Emit completion feedback only once after natural or early completion, never manual stop.
         if (state.isFinished && state.totalSeconds != lastRecordedTotalSeconds) {
@@ -135,9 +151,11 @@ class TimerViewModel @Inject constructor(
         isBound = context.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
     }
 
-    /** Unbinds from [TimerService]. Call from [ViewModel.onCleared] or composable disposal. */
+    /** Unbinds from [TimerService]. Owned by [ViewModel.onCleared]; screen disposal must keep observing the active service. */
     fun unbindService() {
         runCatching { context.unbindService(serviceConnection) }
+        serviceSubscription?.cancel()
+        serviceSubscription = null
         timerBinder = null
         isBound = false
     }
@@ -161,7 +179,7 @@ class TimerViewModel @Inject constructor(
             linkedRoutineId = routineId
             linkedOccurrenceDate = occurrenceDate
             _activeActivityKey.value = "routines:$routineId"
-            startFocusInternal(totalSeconds, activityName = activityName, category = DayLogCategory.ROUTINE)
+            startFocusInternal(totalSeconds, activityName = activityName, category = DayLogCategory.ROUTINE, activityKey = "routines:$routineId")
         }
     }
 
@@ -170,23 +188,49 @@ class TimerViewModel @Inject constructor(
             linkedRoutineId = null
             linkedOccurrenceDate = null
             _activeActivityKey.value = "tasks:${task.id}"
-            startFocusInternal(totalSeconds, task.id, task.name, DayLogCategory.valueOf(task.taskType.category.name))
+            startFocusInternal(totalSeconds, task.id, task.name, DayLogCategory.valueOf(task.taskType.category.name),
+                activityKey = "tasks:${task.id}", breakSeconds = task.breakDurationMinutes * 60)
         }
     }
 
     private fun startFocusInternal(totalSeconds: Int, taskId: Long? = null, activityName: String? = null,
-        category: DayLogCategory = DayLogCategory.OTHER) {
+        category: DayLogCategory = DayLogCategory.OTHER, activityKey: String? = null, breakSeconds: Int? = null) {
         lastRecordedTotalSeconds = -1
+        _breakNotNeeded.value = false
         awaitingPhase = TimerPhase.Focus
         _completedSessionSeconds.value = 0
         ensureServiceStarted()
-        timerBinder?.startFocus(totalSeconds, taskId, activityName, category) ?: startServiceWithAction(
+        pendingBreakSeconds = null
+        timerBinder?.startFocus(totalSeconds, taskId, activityName, category, activityKey, breakSeconds) ?: startServiceWithAction(
             action = TimerService.ACTION_START_FOCUS,
             totalSeconds = totalSeconds,
             taskId = taskId,
             activityName = activityName,
-            category = category,
+            category = category, activityKey = activityKey, breakSeconds = breakSeconds,
         )
+    }
+
+    /** Entering/recreating the screen attaches to an existing break instead of starting over. */
+    fun enterBreak(defaultSeconds: Int) {
+        _breakNotNeeded.value = false
+        breakDefaultRequest = defaultSeconds
+        bindService()
+        startRequestedBreakIfReady()
+    }
+    private fun startRequestedBreakIfReady() {
+        val fallback = breakDefaultRequest ?: return
+        val binder = timerBinder ?: return
+        breakDefaultRequest = null
+        val state = binder.timerState.value
+        if (awaitingPhase == TimerPhase.Break || state.phase.isBreak && state.totalSeconds > 0) return
+        val seconds = pendingBreakSeconds ?: state.breakSeconds ?: fallback
+        pendingBreakSeconds = null
+        if (seconds > 0) startBreak(seconds) else _breakNotNeeded.value = true
+    }
+    fun stopForBreak() {
+        val seconds = _timerState.value.breakSeconds
+        stop()
+        pendingBreakSeconds = seconds
     }
 
     /** Starts a break countdown of [totalSeconds] seconds. */
@@ -250,13 +294,16 @@ class TimerViewModel @Inject constructor(
     }
 
     private fun startServiceWithAction(action: String, totalSeconds: Int, taskId: Long? = null,
-        activityName: String? = null, category: DayLogCategory = DayLogCategory.OTHER) {
+        activityName: String? = null, category: DayLogCategory = DayLogCategory.OTHER,
+        activityKey: String? = null, breakSeconds: Int? = null) {
         val intent = Intent(context, TimerService::class.java).apply {
             this.action = action
             putExtra(TimerService.EXTRA_TOTAL_SECONDS, totalSeconds)
             taskId?.let { putExtra(TimerService.EXTRA_TASK_ID, it) }
             activityName?.let { putExtra(TimerService.EXTRA_ACTIVITY_NAME, it) }
             putExtra(TimerService.EXTRA_ACTIVITY_CATEGORY, category.name)
+            activityKey?.let { putExtra(TimerService.EXTRA_ACTIVITY_KEY, it) }
+            breakSeconds?.let { putExtra(TimerService.EXTRA_BREAK_SECONDS, it) }
         }
         context.startForegroundService(intent)
     }

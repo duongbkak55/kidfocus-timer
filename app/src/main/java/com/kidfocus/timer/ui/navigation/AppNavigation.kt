@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -69,6 +70,7 @@ internal fun parentGateRoute(hasPinSet: Boolean, destination: String): String =
 fun AppNavigation(
     settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
+    openTimerRequest: Long = 0L,
 ) {
     ParentSessionLifecycle(settingsViewModel)
     val navController = rememberNavController()
@@ -84,6 +86,15 @@ fun AppNavigation(
 
     // Shared TimerViewModel scoped to the nav graph so Focus and Break screens share state
     val timerViewModel: TimerViewModel = hiltViewModel()
+    val activeTimer by timerViewModel.timerState.collectAsState()
+    var handledTimerRequest by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(openTimerRequest, activeTimer.phase, activeTimer.totalSeconds) {
+        if (openTimerRequest > handledTimerRequest && activeTimer.totalSeconds > 0) {
+            handledTimerRequest = openTimerRequest
+            val route = if (activeTimer.phase.isBreak) NavRoutes.BreakTimer.route else NavRoutes.Focus.route
+            if (navController.currentDestination?.route != route) navController.navigate(route) { launchSingleTop = true }
+        }
+    }
     val scheduleViewModel: ScheduleViewModel = hiltViewModel()
     val alarmPermission: com.kidfocus.timer.ui.viewmodel.ScheduleAlarmPermissionViewModel = hiltViewModel()
     com.kidfocus.timer.ui.components.ScheduleAlarmPermissionLifecycle(alarmPermission)
@@ -131,6 +142,7 @@ fun AppNavigation(
         composable(NavRoutes.Home.route) {
             HomeScreen(
                 activityViewModel = activities,
+                onReturnTimer = { navController.navigate(if (timerViewModel.timerState.value.phase.isBreak) NavRoutes.BreakTimer.route else NavRoutes.Focus.route) },
                 timerViewModel = timerViewModel,
                 settingsViewModel = settingsViewModel,
                 scheduleViewModel = scheduleViewModel,
@@ -189,7 +201,7 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onTakeBreak = {
-                    timerViewModel.stop()
+                    timerViewModel.stopForBreak()
                     navController.navigate(NavRoutes.BreakTimer.route) {
                         popUpTo(NavRoutes.Focus.route) { inclusive = true }
                     }
@@ -308,6 +320,7 @@ fun AppNavigation(
             val items by activities.items.collectAsState()
             val busy by activities.busy.collectAsState()
             val error by activities.error.collectAsState()
+            val deleted by activities.deleted.collectAsState()
             com.kidfocus.timer.ui.screens.ActivitiesScreen(items, busy, error,
                 onBack = { navController.popBackStack() },
                 onAdd = { navController.navigate(NavRoutes.TaskEdit.buildRoute(0L, TaskType.CUSTOM.name)) },
@@ -316,7 +329,8 @@ fun AppNavigation(
                     is com.kidfocus.timer.domain.activity.Activity.Routine -> navController.navigate(NavRoutes.RoutineEditor.buildRoute(activity.id))
                 } }, onMerge = activities::merge,
                 onAdjust = { navController.navigate(NavRoutes.SmartSchedule.route) },
-                onCompare = { navController.navigate(NavRoutes.DayLogs.route) })
+                onCompare = { navController.navigate(NavRoutes.DayLogs.route) }, deletedName = deleted?.takeIf { it.activity.profileId == activeChildProfile.id }?.activity?.name,
+                onUndoDelete = activities::undoDelete)
         }
 
         // ---- Daily Schedule ------------------------------------------------------------------
@@ -386,7 +400,7 @@ fun AppNavigation(
             val id = backStack.arguments?.getLong(NavRoutes.ARG_ROUTINE_ID)?.takeIf { it > 0L }
             ParentProtectedContent(NavRoutes.RoutineEditor.buildRoute(id), navController, settingsViewModel,
                 routePattern = NavRoutes.RoutineEditor.route) {
-                RoutineEditorScreen(routineId = id, viewModel = routineViewModel, onBack = { navController.popBackStack() })
+                RoutineEditorScreen(routineId = id, viewModel = routineViewModel, activityViewModel = activities, onBack = { navController.popBackStack() })
             }
         }
 

@@ -1,4 +1,6 @@
+import { activityChangeDocs } from "./activity-change.mjs";
 import reference from "../../../shared/sync/sync-v2.js";
+import { focusResultDocs, canFinishLog } from "./focus-result.mjs";
 import * as extraSync from "./extra-sync.mjs";
 
 export const GUEST_DATA_KEY = "kidfocus-web-guest-data-v1";
@@ -84,6 +86,26 @@ export class GuestStore {
       ...this.records.docs,
       [name]: { ...this.records.docs[name], [candidate.id]: candidate.data },
     } });
+  }
+  async changeActivity(kind, entity, deleted, completions = []) {
+    const previous = this.records.docs[kind]?.[String(entity.id)];
+    if (!deleted && previous && !previous.deleted) throw Error("Mục vừa thay đổi; hãy mở lại lịch.");
+    const version = Math.max(this.now(), (previous?.updatedAtMillis ?? 0) + 1,
+      ...completions.map(row => (this.records.docs.completions[`${row.routineId}_${row.occurrenceDate}`]?.updatedAtMillis ?? 0) + 1));
+    const rows = activityChangeDocs(kind, entity, deleted, completions, { nowMillis: version, deviceId: "guest" });
+    const docs = { ...this.records.docs };
+    for (const { kind, doc } of rows) docs[kind] = { ...docs[kind], [doc.id]: doc.data };
+    this.persist({ ...this.records, docs });
+  }
+  async finishFocusResult(session, log, completion = null) {
+    const rows = focusResultDocs(session, log, completion, { nowMillis: this.now(), deviceId: "guest" });
+    const docs = { ...this.records.docs };
+    for (const { kind, doc } of rows) {
+      const current = docs[kind][doc.id];
+      if (kind === "dayLogs" && !canFinishLog(current ? extraSync.fromDoc(kind, doc.id, current) : null)) continue;
+      docs[kind] = { ...docs[kind], [doc.id]: doc.data };
+    }
+    this.persist({ ...this.records, docs });
   }
   async replaceTaskWithRoutine(task, routine) {
     const options = { nowMillis: this.now(), deviceId: "guest" };

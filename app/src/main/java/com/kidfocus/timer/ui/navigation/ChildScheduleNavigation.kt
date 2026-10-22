@@ -29,7 +29,8 @@ internal fun NavGraphBuilder.childDailyScheduleDestinations(
         fun resolve(task: com.kidfocus.timer.domain.model.ScheduledTask) = items?.firstOrNull { it.asTimelineTask().id == task.id }
         DailyScheduleScreen(
             unifiedActivities = items, routineCompletions = completions,
-            runningActivityKey = if (activityViewModel != null) timerViewModel.activeActivityKey.collectAsState().value else null,
+            timerState = if (activityViewModel != null) timerViewModel.timerState.collectAsState().value else com.kidfocus.timer.domain.model.TimerState.IDLE,
+            onReturnTimer = { navController.navigate(if (timerViewModel.timerState.value.phase.isBreak) NavRoutes.BreakTimer.route else NavRoutes.Focus.route) },
             activityBusy = activityViewModel?.busy?.collectAsState()?.value ?: false,
             activityError = activityViewModel?.error?.collectAsState()?.value ?: false,
             onAdjustSchedule = { navController.navigate(NavRoutes.Schedule.route) },

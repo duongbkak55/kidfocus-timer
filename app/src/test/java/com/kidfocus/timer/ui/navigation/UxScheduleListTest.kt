@@ -12,6 +12,7 @@ import com.kidfocus.timer.ui.theme.KidFocusTheme
 import com.kidfocus.timer.ui.viewmodel.ScheduleViewModel
 import io.mockk.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +51,11 @@ class UxScheduleListTest {
         show()
         compose.onNodeWithTag("edit_task_12").performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.schedule_delete)).performScrollTo().performClick()
+        verify(exactly = 0) { viewModel.deleteTask(any()) }
+        compose.onNodeWithText(compose.activity.getString(R.string.cancel)).performClick()
+        verify(exactly = 0) { viewModel.deleteTask(any()) }
+        compose.onNodeWithText(compose.activity.getString(R.string.schedule_delete)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.ux_delete_confirm)).performClick()
         verify(exactly = 1) { viewModel.deleteTask(second) }
         verify(exactly = 0) { viewModel.deleteTask(first) }
     }
