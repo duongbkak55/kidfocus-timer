@@ -89,6 +89,7 @@ fun AppNavigation(
     com.kidfocus.timer.ui.components.ScheduleAlarmPermissionLifecycle(alarmPermission)
     val dayLogs: com.kidfocus.timer.ui.viewmodel.DayLogViewModel = hiltViewModel()
     val routineViewModel: RoutineViewModel = hiltViewModel()
+    val activities: com.kidfocus.timer.ui.viewmodel.ActivityViewModel = hiltViewModel()
     val cloudSyncViewModel: CloudSyncViewModel = hiltViewModel()
     val scheduleAccess: com.kidfocus.timer.ui.viewmodel.ScheduleAccessViewModel = hiltViewModel()
     val scheduleConfig by scheduleAccess.config.collectAsState()
@@ -129,6 +130,7 @@ fun AppNavigation(
         // ---- Home -----------------------------------------------------------------------------
         composable(NavRoutes.Home.route) {
             HomeScreen(
+                activityViewModel = activities,
                 timerViewModel = timerViewModel,
                 settingsViewModel = settingsViewModel,
                 scheduleViewModel = scheduleViewModel,
@@ -263,9 +265,6 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onSetPin = { navController.navigate(NavRoutes.PinSetup.route) },
-                onOpenSchedule = { navController.navigate(NavRoutes.Schedule.route) },
-                onOpenSmartSchedule = { navController.navigate(NavRoutes.SmartSchedule.route) },
-                onOpenRoutineSettings = { navController.navigate(NavRoutes.RoutineSettings.route) },
                 onOpenCloudSync = { navController.navigate(NavRoutes.CloudSync.route) },
                 onOpenSubscription = { navController.navigate(NavRoutes.Subscription.route) },
                 onOpenChildProfiles = { navController.navigate(NavRoutes.ChildProfileSettings.route) },
@@ -306,21 +305,23 @@ fun AppNavigation(
 
         // ---- Schedule ------------------------------------------------------------------------
         parentScheduleDestination(NavRoutes.Schedule.route, navController, settingsViewModel) {
-            ScheduleScreen(
-                viewModel = scheduleViewModel,
+            val items by activities.items.collectAsState()
+            val busy by activities.busy.collectAsState()
+            val error by activities.error.collectAsState()
+            com.kidfocus.timer.ui.screens.ActivitiesScreen(items, busy, error,
                 onBack = { navController.popBackStack() },
-                onEditTask = { task ->
-                    navController.navigate(NavRoutes.TaskEdit.buildRoute(task.id, task.taskType.name))
-                },
-                onNewTask = { taskType ->
-                    navController.navigate(NavRoutes.TaskEdit.buildRoute(0L, taskType.name))
-                },
-            )
+                onAdd = { navController.navigate(NavRoutes.TaskEdit.buildRoute(0L, TaskType.CUSTOM.name)) },
+                onEdit = { activity -> when (activity) {
+                    is com.kidfocus.timer.domain.activity.Activity.Task -> navController.navigate(NavRoutes.TaskEdit.buildRoute(activity.id, activity.value.taskType.name))
+                    is com.kidfocus.timer.domain.activity.Activity.Routine -> navController.navigate(NavRoutes.RoutineEditor.buildRoute(activity.id))
+                } }, onMerge = activities::merge,
+                onAdjust = { navController.navigate(NavRoutes.SmartSchedule.route) },
+                onCompare = { navController.navigate(NavRoutes.DayLogs.route) })
         }
 
         // ---- Daily Schedule ------------------------------------------------------------------
         childDailyScheduleDestinations(navController, scheduleViewModel, dayLogs, timerViewModel,
-            settingsViewModel, alarmPermission, scheduleConfig.scheduleEnabled)
+            settingsViewModel, alarmPermission, scheduleConfig.scheduleEnabled, activities)
 
         // Child-only quick log deliberately bypasses the parent PIN gate.
         composable(NavRoutes.ChildQuickLog.route) {
@@ -367,16 +368,13 @@ fun AppNavigation(
         }
 
         // ---- Task Edit -----------------------------------------------------------------------
-        parentTaskEditorDestination(navController, settingsViewModel, scheduleViewModel)
+        parentTaskEditorDestination(navController, settingsViewModel, scheduleViewModel, activities)
 
         // ---- Routines -------------------------------------------------------------------------
-        composable(NavRoutes.RoutineSettings.route) {
-            RoutineSettingsScreen(
-                viewModel = routineViewModel,
-                onBack = { navController.popBackStack() },
-                onAdd = { navController.navigate(NavRoutes.RoutineEditor.buildRoute(null)) },
-                onEdit = { navController.navigate(NavRoutes.RoutineEditor.buildRoute(it)) },
-            )
+        parentScheduleDestination(NavRoutes.RoutineSettings.route, navController, settingsViewModel) {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                navController.navigate(NavRoutes.Schedule.route) { popUpTo(NavRoutes.RoutineSettings.route) { inclusive = true } }
+            }
         }
 
         composable(
@@ -386,11 +384,10 @@ fun AppNavigation(
             ),
         ) { backStack ->
             val id = backStack.arguments?.getLong(NavRoutes.ARG_ROUTINE_ID)?.takeIf { it > 0L }
-            RoutineEditorScreen(
-                routineId = id,
-                viewModel = routineViewModel,
-                onBack = { navController.popBackStack() },
-            )
+            ParentProtectedContent(NavRoutes.RoutineEditor.buildRoute(id), navController, settingsViewModel,
+                routePattern = NavRoutes.RoutineEditor.route) {
+                RoutineEditorScreen(routineId = id, viewModel = routineViewModel, onBack = { navController.popBackStack() })
+            }
         }
 
         composable(NavRoutes.RoutineRunner.route) {
@@ -433,6 +430,12 @@ fun AppNavigation(
             )
         }
     }
+    val focusSwitch by timerViewModel.focusSwitchRequested.collectAsState()
+    if (focusSwitch) AlertDialog(onDismissRequest = timerViewModel::cancelFocusSwitch,
+        title = { Text(androidx.compose.ui.res.stringResource(com.kidfocus.timer.R.string.activities_switch_title)) },
+        text = { Text(androidx.compose.ui.res.stringResource(com.kidfocus.timer.R.string.activities_switch_help)) },
+        confirmButton = { TextButton(onClick = timerViewModel::confirmFocusSwitch) { Text(androidx.compose.ui.res.stringResource(com.kidfocus.timer.R.string.activities_switch_confirm)) } },
+        dismissButton = { TextButton(onClick = timerViewModel::cancelFocusSwitch) { Text(androidx.compose.ui.res.stringResource(com.kidfocus.timer.R.string.cancel)) } })
     if (guestChoicePending && parentUnlocked && settings?.hasPinSet == true) {
         AlertDialog(onDismissRequest = {}, title = { Text("Dữ liệu trên máy") },
             text = { Text("Bạn muốn đưa lịch và nhật ký trên máy vào tài khoản này, hay chỉ dùng dữ liệu của tài khoản?") },

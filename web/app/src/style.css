@@ -808,3 +808,8 @@ h2 {
 .active-focus strong { overflow-wrap: anywhere; }
 .focus-confirm { display: grid; gap: 16px; }
 .focus-confirm p { overflow-wrap: anywhere; }
+
+@media (max-width: 360px) {
+  .header-actions { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .header-actions button, .header-actions .install-pill { font-size: 13px; padding-inline: 7px; }
+}

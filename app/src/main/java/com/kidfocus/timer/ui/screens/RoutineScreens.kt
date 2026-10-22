@@ -415,6 +415,13 @@ fun RoutineEditorScreen(
     val context = LocalContext.current
     val routines by viewModel.allRoutines.collectAsState()
     val existing = routines.firstOrNull { it.id == routineId }
+    if (routineId != null && existing == null) {
+        Column(Modifier.padding(24.dp)) {
+            Text(stringResource(R.string.activities_loading))
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        }
+        return
+    }
 
     var title by rememberSaveable { mutableStateOf("") }
     var emoji by rememberSaveable { mutableStateOf("⭐") }
@@ -468,7 +475,7 @@ fun RoutineEditorScreen(
                 .padding(24.dp),
         ) {
             ScreenHeader(
-                stringResource(if (routineId == null) R.string.routine_add_title else R.string.routine_edit_title),
+                stringResource(if (routineId == null) R.string.schedule_create_title else R.string.schedule_edit_title),
                 onBack,
             )
             Spacer(Modifier.height(20.dp))
@@ -540,7 +547,7 @@ fun RoutineEditorScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            Text(stringResource(R.string.routine_deadline), fontWeight = FontWeight.Bold, color = colors.onBackground)
+            Text(stringResource(R.string.schedule_start_time), fontWeight = FontWeight.Bold, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { showTimePicker = true },
@@ -602,7 +609,7 @@ fun RoutineEditorScreen(
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.routine_link_timer), color = colors.onSurface)
+                            Text(stringResource(R.string.activities_use_timer), color = colors.onSurface)
                             Text(
                                 stringResource(R.string.routine_link_timer_description),
                                 style = MaterialTheme.typography.bodySmall,

@@ -380,6 +380,23 @@ export class CloudStore {
       throw error;
     }
   }
+  async replaceTaskWithRoutine(task: Entity, routine: Entity): Promise<void> {
+    const options = { nowMillis: Date.now(), deviceId: deviceId() };
+    const replacement = reference.toDoc("routines", routine, options);
+    const original = this.data.tasks.find(row => row.entity.id === task.id);
+    const disabled = original ? reference.toDoc("tasks", { ...task, enabled: false }, options) : null;
+    if (!replacement || (original && !disabled)) throw new Error("Dữ liệu không hợp lệ.");
+    const source = doc(this.root(), "tasks", String(task.id));
+    const target = doc(this.root(), "routines", replacement.id);
+    await runTransaction(this.db, async tx => {
+      const old = await tx.get(source), next = await tx.get(target);
+      if (next.exists() || old.exists() !== Boolean(original) ||
+          (original && old.data()?.updatedAtMillis !== original.updatedAtMillis))
+        throw new Error("Hoạt động vừa thay đổi trên máy khác. Hãy mở lại và thử lại.");
+      if (disabled) tx.set(source, disabled.data);
+      tx.set(target, replacement.data);
+    });
+  }
   async writeExtra(
     name: ExtraCollection,
     entity: Entity,
@@ -469,4 +486,4 @@ export class CloudStore {
 }
 
 export type AppStore = Pick<CloudStore,
-  "write" | "writeExtra" | "retry" | "reimport" | "importGuestLearning">;
+  "write" | "writeExtra" | "replaceTaskWithRoutine" | "retry" | "reimport" | "importGuestLearning">;

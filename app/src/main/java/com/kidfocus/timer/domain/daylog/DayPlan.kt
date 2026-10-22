@@ -47,7 +47,7 @@ fun compareWeek(weekStart: LocalDate, tasks: List<ScheduledTask>, anchors: Sched
     fun stamp(date: LocalDate, minute: Int) = date.toEpochDay() * 1440 + minute
     fun key(plan: DayPlanItem) = plan.date.toString() + ":" + plan.key
     val candidates = (-1L..7L).flatMap { planForDate(weekStart.plusDays(it), tasks, anchors) }
-    fun compatible(entry: DayLogEntry, plan: DayPlanItem) = if (plan.taskId != null) entry.taskId == plan.taskId
+    fun compatible(entry: DayLogEntry, plan: DayPlanItem) = if (plan.taskId != null) entry.taskId == plan.taskId && entry.category != DayLogCategory.ROUTINE
         else entry.taskId == null && entry.category == plan.category &&
             (plan.category != DayLogCategory.SCHOOL || entry.name == plan.name)
     // Nearest dated occurrence handles a 23:55 plan started at 00:05 the next calendar day.
@@ -88,7 +88,7 @@ fun compareWeek(weekStart: LocalDate, tasks: List<ScheduledTask>, anchors: Sched
                 } else null
             }
             val status = when {
-                match == null && skips.any { it.date == date && it.taskId == plan.taskId && plan.taskId != null } -> DayComparisonStatus.SKIPPED
+                match == null && skips.any { it.date == date && it.taskId == plan.taskId && it.category != DayLogCategory.ROUTINE && plan.taskId != null } -> DayComparisonStatus.SKIPPED
                 match == null && (!hasActualData || date > today || (date == today && plan.startMinute > nowMinute)) -> DayComparisonStatus.NO_DATA
                 match == null -> DayComparisonStatus.MISSED
                 abs(delta!!) <= 10 -> DayComparisonStatus.ON_TIME

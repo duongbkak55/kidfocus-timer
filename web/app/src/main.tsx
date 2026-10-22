@@ -1,5 +1,5 @@
 import { Fragment, render } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Auth, User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 import {
@@ -32,6 +32,7 @@ import {
   type Parsed,
 } from "./model";
 import "./style.css";
+import { activities, activity, onDate, duplicatePairs, focusEntity, matchesOccurrence, isFinishedEntry } from "./activities.mjs";
 import { DayLogs, LearningLink, Profiles, Settings } from "./w2";
 
 declare global {
@@ -265,6 +266,28 @@ function App() {
       return false;
     }
   }
+  async function activityAction(item: ReturnType<typeof activity>, action: "done" | "skip" | "undo") {
+    if (!store) return false;
+    const date = dateKey(new Date());
+    const existing = data.dayLogs.find(row => matchesOccurrence(item, row.entity, date) && row.entity.source === "SKIP");
+    try {
+      if (action === "undo") {
+        if (existing) await store.writeExtra("dayLogs", { ...existing.entity, id: existing.id }, true);
+      } else if (action === "done" && item.kind === "routines") {
+        const now = Date.now(), deadline = atMinutes(new Date(), item.minute);
+        await store.write("completions", { routineId: item.entity.id, occurrenceDate: date,
+          scheduledDeadlineMillis: deadline, completedAtMillis: now, status: now <= deadline ? "ON_TIME" : "LATE" });
+      } else {
+        const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
+        await store.writeExtra("dayLogs", { id: crypto.randomUUID(), profile_id: item.entity.childProfileId,
+          task_id: item.entity.id, date, name: item.name, category: item.kind === "routines" ? "ROUTINE" : "OTHER",
+          start_minute: minute, end_minute: action === "skip" ? null : minute,
+          source: action === "skip" ? "SKIP" : "MANUAL", created_at: Date.now() });
+      }
+      setNotice(action === "skip" ? "Đã bỏ qua hôm nay. Lịch tuần vẫn giữ nguyên." : action === "undo" ? "Đã hoàn tác bỏ qua." : "Đã hoàn thành hoạt động.");
+      return true;
+    } catch (error) { report(error); return false; }
+  }
   function startFocus(
     task: Entity,
     minutes = numberValue(task.focusDurationMinutes),
@@ -352,7 +375,7 @@ function App() {
       isFocus: true,
       timestampMillis: Date.now(),
       childProfileId: stringValue(current.task.childProfileId),
-      taskId: stringValue(current.task.id),
+      taskId: current.task.isFree ? null : stringValue(current.task.activityKind === "routines" ? `routine:${current.task.activityId}` : current.task.activityId ?? current.task.id),
       taskTitle: stringValue(current.task.name),
       completed,
     };
@@ -360,7 +383,12 @@ function App() {
     const paused = { ...current, paused: true, elapsedBefore: elapsed };
     runRef.current = paused;
     setRun(paused);
-    const saved = await write("sessions", session);
+    let saved = await write("sessions", session);
+    if (saved && completed && current.task.activityKind === "routines") {
+      const now = Date.now(), deadline = atMinutes(new Date(), numberValue(current.task.deadlineMinutes));
+      saved = await write("completions", { routineId: current.task.activityId, occurrenceDate: dateKey(new Date()),
+        scheduledDeadlineMillis: deadline, completedAtMillis: now, status: now <= deadline ? "ON_TIME" : "LATE" });
+    }
     setSavingFocus(false);
     finishing.current = false;
     if (!saved) {
@@ -620,11 +648,27 @@ function App() {
             profileId={profileId}
             run={run}
             onFocus={(task) => startFocus(task)}
-            onComplete={(entity) => write("completions", entity)}
+            onAction={activityAction}
           />
         )}
         {tab === "week" && (
-          <Week data={data} profileId={profileId} onWrite={write} />
+          <Week data={data} profileId={profileId} onWrite={write} onToday={async (value) => {
+            if (value.useTimer !== false) {
+              startFocus({ ...value, id: `free:${value.id}`, isFree: true });
+              return true;
+            }
+            if (!store) return false;
+            const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
+            try {
+              await store.writeExtra("dayLogs", { id: crypto.randomUUID(), profile_id: profileId, date: dateKey(now),
+                task_id: null, name: value.name, category: "OTHER", start_minute: minute, end_minute: minute,
+                source: "MANUAL", created_at: Date.now() });
+              setNotice("Đã ghi xong hoạt động hôm nay. Lịch tuần vẫn giữ nguyên."); setTab("daylog"); return true;
+            } catch (error) { report(error); return false; }
+          }} onConvert={async (task, routine) => {
+            if (!store) return false;
+            try { await store.replaceTaskWithRoutine(task, routine); return true; } catch (error) { report(error); return false; }
+          }} />
         )}
         {tab === "focus" && (
           <section class="page">
@@ -660,6 +704,7 @@ function App() {
                   ) : (
                     <button disabled={savingFocus} onClick={pauseFocus}>Tạm dừng</button>
                   )}
+                  <button disabled={savingFocus} onClick={() => { if (confirm("Con đã làm xong hoạt động này?")) void finishFocus(true); }}>Xong sớm</button>
                   <button class="danger" disabled={savingFocus} onClick={() => setPendingFocus("stop")}>
                     Dừng sớm
                   </button>
@@ -670,15 +715,11 @@ function App() {
                 <div class="card">
                   <label>
                     Hoạt động
-                    <select
+                    <select aria-label="Hoạt động"
                       value={stringValue(selectedTask?.id ?? "")}
                       onChange={(event) => {
-                        const task =
-                          data.tasks.find(
-                            (row) =>
-                              stringValue(row.entity.id) ===
-                              event.currentTarget.value,
-                          )?.entity ?? null;
+                        const item = activities(data, profileId).find(item => stringValue(focusEntity(item).id) === event.currentTarget.value);
+                        const task = item ? focusEntity(item) : null;
                         setSelectedTask(task);
                         if (task)
                           setFocusMinutes(
@@ -687,14 +728,9 @@ function App() {
                       }}
                     >
                       <option value="">Chọn hoạt động</option>
-                      {alive(data.tasks, profileId)
-                        .filter((row) => row.entity.enabled)
-                        .map((row) => (
-                          <option value={stringValue(row.entity.id)}>
-                            {stringValue(row.entity.emoji)}{" "}
-                            {stringValue(row.entity.name)}
-                          </option>
-                        ))}
+                      {activities(data, profileId).filter(item => item.entity.enabled).map(item => (
+                        <option value={stringValue(focusEntity(item).id)}>{stringValue(item.entity.emoji)} {item.name}</option>
+                      ))}
                     </select>
                   </label>
                   <label>
@@ -956,149 +992,65 @@ function NavButton({
   );
 }
 
-function Today({
-  data,
-  profileId,
-  run,
-  onFocus,
-  onComplete,
-}: {
-  data: DataState;
-  profileId: string;
-  run: FocusRun | null;
+function Today({ data, profileId, run, onFocus, onAction }: {
+  data: DataState; profileId: string; run: FocusRun | null;
   onFocus: (task: Entity) => void;
-  onComplete: (entity: Entity) => void;
+  onAction: (item: ReturnType<typeof activity>, action: "done" | "skip" | "undo") => Promise<boolean>;
 }) {
-  const today = new Date();
-  const key = dateKey(today);
-  const items = [
-    ...alive(data.tasks, profileId)
-      .filter((row) => taskOnDate(row.entity, today))
-      .map((row) => ({
-        type: "task" as const,
-        minutes:
-          numberValue(row.entity.hour) * 60 + numberValue(row.entity.minute),
-        entity: row.entity,
-      })),
-    ...alive(data.routines, profileId)
-      .filter((row) => routineOnDate(row.entity, today))
-      .map((row) => ({
-        type: "routine" as const,
-        minutes: numberValue(row.entity.deadlineMinutes),
-        entity: row.entity,
-      })),
-  ].sort((a, b) => a.minutes - b.minutes);
-  const focusedMinutes = Math.floor(alive(data.sessions, profileId)
-    .filter(row => dateKey(new Date(numberValue(row.entity.timestampMillis))) === key && row.entity.isFocus)
-    .reduce((sum, row) => sum + numberValue(row.entity.durationSeconds), 0) / 60);
-  const goalMinutes = Math.max(1, numberValue(data.settings?.dailyGoalMinutes || 120));
-  return (
-    <section class="page">
-      <div class="eyebrow">
-        HÔM NAY · {labelDate(today).toLocaleUpperCase("vi-VN")}
-      </div>
-      <h1>Việc của con hôm nay</h1>
-      <p class="muted">Chọn hoạt động theo nhịp của con; lịch chỉ là gợi ý.</p>
-      <div class="today-layout"><div>
-      {items.length ? (
-        <div class="timeline">
-          {items.map((item) => {
-            const e = item.entity;
-            const completion =
-              item.type === "routine"
-                ? data.completions.find(
-                    (row) =>
-                      row.entity.routineId === e.id &&
-                      row.entity.occurrenceDate === key,
-                  )
-                : null;
-            return (
-              <article class="timeline-item" key={`${item.type}-${e.id}`}>
-                <span class="when">{timeLabel(item.minutes)}</span>
-                <div class="task-card">
-                  <div class="task-heading">
-                    <span class="emoji">{stringValue(e.emoji)}</span>
-                    <div>
-                      <strong>
-                        {stringValue(item.type === "task" ? e.name : e.title)}
-                      </strong>
-                      <small>
-                        {item.type === "task"
-                          ? `${e.focusDurationMinutes} phút tập trung`
-                          : completion
-                            ? completion.entity.status === "ON_TIME"
-                              ? "✓ Đúng giờ"
-                              : "✓ Đã hoàn thành"
-                            : "Việc hằng ngày"}
-                      </small>
-                    </div>
-                  </div>
-                  {item.type === "task" ? (
-                    <button class="primary" onClick={() => onFocus(e)}>
-                      {run?.task.id === e.id && run?.task.childProfileId === e.childProfileId ? "Quay lại phiên tập trung" : "Bắt đầu tập trung"}
-                    </button>
-                  ) : (
-                    !completion && (
-                      <button
-                        onClick={() => {
-                          const now = Date.now();
-                          const deadline = atMinutes(today, item.minutes);
-                          onComplete({
-                            routineId: e.id,
-                            occurrenceDate: key,
-                            scheduledDeadlineMillis: deadline,
-                            completedAtMillis: now,
-                            status: now <= deadline ? "ON_TIME" : "LATE",
-                          });
-                        }}
-                      >
-                        Đánh dấu xong
-                      </button>
-                    )
-                  )}
-                </div>
-              </article>
-            );
-          })}
+  const today = new Date(), key = dateKey(today);
+  const items = activities(data, profileId).filter(item => onDate(item, today));
+  const [busy, setBusy] = useState<string | null>(null);
+  async function act(item: ReturnType<typeof activity>, action: "done" | "skip" | "undo") {
+    if (busy) return;
+    setBusy(item.key); try { await onAction(item, action); } finally { setBusy(null); }
+  }
+  return <section class="page">
+    <div class="eyebrow">HÔM NAY · {labelDate(today).toLocaleUpperCase("vi-VN")}</div>
+    <h1>Việc của con hôm nay</h1>
+    <p class="muted">Chọn hoạt động theo nhịp của con; lịch chỉ là gợi ý.</p>
+    <div class="timeline">{items.map(item => {
+      const e = item.entity;
+      const completion = item.kind === "routines" && data.completions.some(row => row.entity.routineId === e.id && row.entity.occurrenceDate === key);
+      const actual = data.dayLogs.filter(row => matchesOccurrence(item, row.entity, key));
+      const done = completion || actual.some(row => isFinishedEntry(row.entity)) ||
+        data.sessions.some(row => row.entity.completed && stringValue(row.entity.taskId) === (item.kind === "routines" ? `routine:${e.id}` : stringValue(e.id)) && row.entity.childProfileId === profileId && dateKey(new Date(numberValue(row.entity.timestampMillis))) === key);
+      const skipped = !done && actual.some(row => row.entity.source === "SKIP");
+      const focus = focusEntity(item);
+      const running = run?.task.id === focus.id && run?.task.childProfileId === e.childProfileId;
+      return <article class="timeline-item" key={item.key}>
+        <span class="when">{timeLabel(item.minute)}</span>
+        <div class="task-card">
+          <div class="task-heading"><span class="emoji">{stringValue(e.emoji)}</span><div><strong>{item.name}</strong>
+            <small>{done ? "✓ Đã hoàn thành" : skipped ? "Bỏ qua hôm nay" : item.timer ? `${item.timer} phút · Có đồng hồ` : "Không dùng đồng hồ"}</small>
+          </div></div>
+          <div class="actions">
+            {item.timer && !skipped && <button class="primary" onClick={() => onFocus(focus)}>{running ? "Quay lại phiên tập trung" : done ? "Làm thêm lần nữa" : "Bắt đầu tập trung"}</button>}
+            {!done && !skipped && !running && <button disabled={busy != null} onClick={() => void act(item, "done")}>Hoàn thành</button>}
+            {!done && !running && <button disabled={busy != null} onClick={() => void act(item, skipped ? "undo" : "skip")}>{skipped ? "Hoàn tác bỏ qua" : "Bỏ qua hôm nay"}</button>}
+          </div>
         </div>
-      ) : (
-        <div class="empty card">
-          🌱 Chưa có hoạt động hôm nay. Mở Lịch để thêm nhé.
-        </div>
-      )}
-      </div><aside class="today-aside">
-        <section class="card"><h2>Đang tập trung</h2>
-          <p>{run ? stringValue(run.task.name) : "Chưa bắt đầu phiên tập trung"}</p>
-          <strong>{run ? `${Math.ceil(run.totalSeconds / 60)} phút` : "Chọn một hoạt động trong lịch"}</strong>
-        </section>
-        <section class="card"><h2>Mục tiêu hôm nay</h2>
-          <p><strong>{focusedMinutes} / {goalMinutes} phút</strong> tập trung</p>
-          <meter min="0" max={goalMinutes} value={Math.min(goalMinutes, focusedMinutes)} />
-          <h3>Việc đến hạn</h3>
-          <ul>{items.filter(item => item.type === "routine").map(item =>
-            <li key={stringValue(item.entity.id)}>{timeLabel(item.minutes)} · {stringValue(item.entity.title)}</li>)}</ul>
-        </section>
-      </aside></div>
-    </section>
-  );
+      </article>;
+    })}</div>
+    {!items.length && <p class="empty card">🌱 Chưa có hoạt động hôm nay. Mở Lịch để thêm nhé.</p>}
+  </section>;
 }
 
 function Week({
   data,
   profileId,
-  onWrite,
+  onWrite, onConvert, onToday,
 }: {
   data: DataState;
   profileId: string;
-  onWrite: (
-    name: "tasks" | "routines",
-    entity: Entity,
-    deleted?: boolean,
-  ) => void;
+  onConvert: (task: Entity, routine: Entity) => Promise<boolean>;
+  onToday: (value: Entity) => Promise<boolean>;
+  onWrite: (name: "tasks" | "routines", entity: Entity, deleted?: boolean) => Promise<boolean>;
 }) {
   const [editTask, setEditTask] = useState<Entity | null>(null);
   const [editRoutine, setEditRoutine] = useState<Entity | null>(null);
   const [weekShift, setWeekShift] = useState(0);
+  const [adjusting, setAdjusting] = useState(false);
+  const [merging, setMerging] = useState<string | null>(null);
   const start = monday(new Date());
   start.setDate(start.getDate() + weekShift * 7);
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -1122,6 +1074,22 @@ function Week({
       <div class="eyebrow">LỊCH TUẦN CHUNG</div>
       <h1>Mỗi tuần một nhịp</h1>
       <p class="muted">Lịch này lặp lại cho mọi tuần.</p>
+      <div class="actions"><button class="primary" aria-expanded={adjusting} onClick={() => setAdjusting(value => !value)}>Điều chỉnh lịch</button>
+        <button onClick={() => setEditTask(blankTask(profileId))}>+ Thêm hoạt động</button></div>
+      {adjusting && <section class="card" aria-label="Điều chỉnh lịch">
+        <h2>Điều chỉnh lịch</h2><p>Thêm, sửa hoặc tắt từng hoạt động ngay tại đây.</p>
+        {activities(data, profileId).map(item => <button class="mini-item" key={item.key} onClick={() => item.kind === "tasks" ? setEditTask({ ...item.entity }) : setEditRoutine({ ...item.entity })}>
+          {timeLabel(item.minute)} · {item.name} · {item.entity.enabled ? "Đang dùng" : "Đã tắt"}
+        </button>)}
+        {duplicatePairs(activities(data, profileId)).map((pair: { keep: ReturnType<typeof activity>; redundant: ReturnType<typeof activity> }) => <div class="card" key={pair.redundant.key}>
+          <p>“{pair.keep.name}” có hai mục cùng giờ và ngày lặp.</p>
+          <button disabled={merging != null} onClick={async () => {
+            if (!confirm(`Gộp “${pair.keep.name}”? Giữ hoạt động có đồng hồ, tắt mục trùng và giữ toàn bộ lịch sử.`)) return;
+            setMerging(pair.redundant.key);
+            try { await onWrite("routines", { ...pair.redundant.entity, enabled: false }); } finally { setMerging(null); }
+          }}>Gộp mục trùng, giữ lịch sử</button>
+        </div>)}
+      </section>}
       <div class="week-arrows">
         <button
           onClick={() => setWeekShift((value) => value - 1)}
@@ -1145,47 +1113,13 @@ function Week({
             <h2>
               {DAY_LABELS[day.getDay()]} <span>{day.getDate()}</span>
             </h2>
-            {alive(data.tasks, profileId)
-              .filter((row) => taskOnDate(row.entity, day))
-              .map((row) => (
-                <button
-                  class="mini-item"
-                  onClick={() => setEditTask({ ...row.entity })}
-                >
-                  <span>
-                    {timeLabel(
-                      numberValue(row.entity.hour) * 60 +
-                        numberValue(row.entity.minute),
-                    )}{" "}
-                    {stringValue(row.entity.emoji)}
-                  </span>
-                  <strong>{stringValue(row.entity.name)}</strong>
-                </button>
-              ))}
-            {alive(data.routines, profileId)
-              .filter((row) => routineOnDate(row.entity, day))
-              .map((row) => (
-                <button
-                  class="mini-item routine"
-                  onClick={() => setEditRoutine({ ...row.entity })}
-                >
-                  <span>
-                    {timeLabel(numberValue(row.entity.deadlineMinutes))}{" "}
-                    {stringValue(row.entity.emoji)}
-                  </span>
-                  <strong>{stringValue(row.entity.title)}</strong>
-                </button>
-              ))}
-            {!data.tasks.some(
-              (row) =>
-                row.entity.childProfileId === profileId &&
-                taskOnDate(row.entity, day),
-            ) &&
-              !data.routines.some(
-                (row) =>
-                  row.entity.childProfileId === profileId &&
-                  routineOnDate(row.entity, day),
-              ) && <p class="empty-day">Nghỉ ngơi</p>}
+            {activities(data, profileId).filter(item => onDate(item, day)).map(item => (
+              <button class="mini-item" key={item.key} onClick={() => item.kind === "tasks" ? setEditTask({ ...item.entity }) : setEditRoutine({ ...item.entity })}>
+                <span>{timeLabel(item.minute)} {stringValue(item.entity.emoji)}</span><strong>{item.name}</strong>
+                <small>{item.timer ? `${item.timer} phút` : "Không đồng hồ"}</small>
+              </button>
+            ))}
+            {!activities(data, profileId).some(item => onDate(item, day)) && <p class="empty-day">Nghỉ ngơi</p>}
           </article>
         ))}
       </div>
@@ -1195,41 +1129,32 @@ function Week({
         {hours.map(hour => <Fragment key={hour}>
           <div class="week-hour-heading">{timeLabel(hour * 60)}</div>
           {days.map(day => {
-            const tasks = alive(data.tasks, profileId).filter(row => taskOnDate(row.entity, day) && numberValue(row.entity.hour) === hour);
-            const routines = alive(data.routines, profileId).filter(row => routineOnDate(row.entity, day) && Math.floor(numberValue(row.entity.deadlineMinutes) / 60) === hour);
+            const items = activities(data, profileId).filter(item => onDate(item, day) && Math.floor(item.minute / 60) === hour);
             return <div class="week-hour-cell" key={`${dateKey(day)}-${hour}`}>
-              {tasks.map(row => <button class="mini-item" onClick={() => setEditTask({ ...row.entity })}>
-                <span>{timeLabel(hour * 60 + numberValue(row.entity.minute))} {stringValue(row.entity.emoji)}</span>
-                <strong>{stringValue(row.entity.name)}</strong>
-              </button>)}
-              {routines.map(row => <button class="mini-item routine" onClick={() => setEditRoutine({ ...row.entity })}>
-                <span>{timeLabel(numberValue(row.entity.deadlineMinutes))} {stringValue(row.entity.emoji)}</span>
-                <strong>{stringValue(row.entity.title)}</strong>
+              {items.map(item => <button class="mini-item" key={item.key} onClick={() => item.kind === "tasks" ? setEditTask({ ...item.entity }) : setEditRoutine({ ...item.entity })}>
+                <span>{timeLabel(item.minute)} {stringValue(item.entity.emoji)}</span><strong>{item.name}</strong>
               </button>)}
               <button class="week-add" aria-label={`Thêm hoạt động ${DAY_LABELS[day.getDay()]} lúc ${timeLabel(hour * 60)}`}
-                onClick={() => setEditTask({ ...blankTask(profileId), hour, minute: 0, daysOfWeek: String(day.getDay() || 7) })}>+</button>
+                onClick={() => setEditTask({ ...blankTask(profileId), hour, minute: 0, daysOfWeek: String(day.getDay() + 1) })}>+</button>
             </div>;
           })}
         </Fragment>)}
       </div>
-      <div class="actions">
-        <button
-          class="primary"
-          onClick={() => setEditTask(blankTask(profileId))}
-        >
-          + Hoạt động
-        </button>
-        <button onClick={() => setEditRoutine(blankRoutine(profileId))}>
-          + Việc hằng ngày
-        </button>
-      </div>
+
       {editTask && (
         <TaskForm
           value={editTask}
+          onToday={data.tasks.some(row => row.entity.id === editTask.id) ? undefined : onToday}
           onClose={() => setEditTask(null)}
-          onSave={(value) => {
-            onWrite("tasks", value);
-            setEditTask(null);
+          onSave={async (value) => {
+            if (value.useTimer === false) {
+              // One transaction keeps the replacement and original reminder state together.
+              const replacement = { ...blankRoutine(profileId), id: value.replacementId, title: value.name, emoji: value.emoji,
+                deadlineMinutes: numberValue(value.hour) * 60 + numberValue(value.minute),
+                repeatDaysMask: stringValue(value.daysOfWeek).split(",").map(Number).reduce((mask, day) => mask | (1 << ((day === 1 ? 7 : day - 1) - 1)), 0), enabled: value.enabled };
+              if (!await onConvert(value, replacement)) return false;
+            } else if (!await onWrite("tasks", value)) return false;
+            setEditTask(null); return true;
           }}
           onDelete={(value) => {
             onWrite("tasks", value, true);
@@ -1241,9 +1166,9 @@ function Week({
         <RoutineForm
           value={editRoutine}
           onClose={() => setEditRoutine(null)}
-          onSave={(value) => {
-            onWrite("routines", value);
-            setEditRoutine(null);
+          onSave={async (value) => {
+            if (!await onWrite("routines", value)) return false;
+            setEditRoutine(null); return true;
           }}
           onDelete={(value) => {
             onWrite("routines", value, true);
@@ -1283,18 +1208,43 @@ function DayCheckboxes({
     </fieldset>
   );
 }
+function useActivityDialog(onClose: () => void) {
+  const ref = useRef<HTMLElement>(null);
+  const close = useRef(onClose); close.current = onClose;
+  useLayoutEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const root = ref.current;
+    const focusables = () => Array.from(root?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']") ?? []).filter(node => node.getClientRects().length > 0);
+    focusables()[0]?.focus();
+    function keydown(event: KeyboardEvent) {
+      if (event.key === "Escape") { event.preventDefault(); close.current(); }
+      if (event.key !== "Tab") return;
+      const list = focusables(), first = list[0], last = list[list.length - 1];
+      if (event.shiftKey && document.activeElement === first) { last?.focus(); event.preventDefault(); }
+      else if (!event.shiftKey && document.activeElement === last) { first?.focus(); event.preventDefault(); }
+    }
+    root?.addEventListener("keydown", keydown);
+    return () => { root?.removeEventListener("keydown", keydown); previous?.focus(); };
+  }, []);
+  return ref;
+}
 function TaskForm({
   value,
   onClose,
   onSave,
-  onDelete,
+  onDelete, onToday,
 }: {
   value: Entity;
   onClose: () => void;
-  onSave: (value: Entity) => void;
+  onSave: (value: Entity) => Promise<boolean>;
   onDelete: (value: Entity) => void;
+  onToday?: (value: Entity) => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState(value);
+  const dialogRef = useActivityDialog(onClose);
+  const [draft, setDraft] = useState({ ...value, useTimer: true, replacementId: reference.newId() } as Entity);
+  const [scope, setScope] = useState("weekly");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const days = stringValue(draft.daysOfWeek)
     .split(",")
@@ -1309,6 +1259,7 @@ function TaskForm({
     <div class="modal-backdrop" onClick={onClose}>
       <section
         class="modal"
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Hoạt động"
@@ -1321,12 +1272,23 @@ function TaskForm({
           </button>
         </div>
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
-            if (!days.length) return;
-            onSave(draft);
+            if (scope === "weekly" && !days.length) return;
+            if (saving) return;
+            if (scope === "weekly" && draft.useTimer === false && !confirm("Lưu hoạt động không dùng đồng hồ? Nếu là mục cũ, bản có đồng hồ sẽ được tắt và lịch sử vẫn giữ nguyên.")) return;
+            setSaving(true); try {
+              if (scope === "today" && onToday) { if (await onToday(draft)) onClose(); }
+              else setSaveError(!await onSave(draft));
+            } finally { setSaving(false); }
           }}
         >
+          {onToday && <label>Áp dụng cho
+            <select value={scope} onChange={event => setScope(event.currentTarget.value)}>
+              <option value="weekly">Lặp hằng tuần</option><option value="today">Chỉ hôm nay</option>
+            </select>
+          </label>}
+          {scope === "today" && <p>Một lần hôm nay: bắt đầu phiên hoặc ghi xong, không thêm vào lịch tuần.</p>}
           <label>
             Tên hoạt động
             <input
@@ -1358,7 +1320,7 @@ function TaskForm({
                 ))}
               </select>
             </label>
-            <label>
+            {scope === "weekly" && <label>
               Giờ bắt đầu
               <input
                 type="time"
@@ -1371,8 +1333,10 @@ function TaskForm({
                   setDraft((old) => ({ ...old, hour, minute }));
                 }}
               />
-            </label>
+            </label>}
           </div>
+          <label class="inline"><input type="checkbox" checked={Boolean(draft.useTimer)} onChange={event => update("useTimer", event.currentTarget.checked)} />Có dùng đồng hồ</label>
+          {draft.useTimer !== false && <>
           <div class="form-row">
             <label>
               Tập trung (phút)
@@ -1390,7 +1354,7 @@ function TaskForm({
                 }
               />
             </label>
-            <label>
+            {scope === "weekly" && <label>
               Nghỉ (phút)
               <input
                 type="number"
@@ -1405,8 +1369,10 @@ function TaskForm({
                   )
                 }
               />
-            </label>
+            </label>}
           </div>
+          </>}
+          {scope === "weekly" && <>
           <DayCheckboxes
             selected={days}
             onChange={(value) => update("daysOfWeek", value.join(","))}
@@ -1421,9 +1387,11 @@ function TaskForm({
             />{" "}
             Đang dùng
           </label>
+          </>}
+          {saveError && <p role="alert">Chưa lưu được hoạt động. Nội dung vẫn giữ ở đây; hãy thử lại.</p>}
           <div class="actions">
-            <button class="primary" disabled={!days.length}>
-              Lưu hoạt động
+            <button class="primary" disabled={scope === "weekly" && !days.length || saving}>
+              {scope === "today" ? draft.useTimer === false ? "Hoàn thành hôm nay" : "Bắt đầu hôm nay" : "Lưu hoạt động"}
             </button>
             <button type="button" onClick={onClose}>
               Huỷ
@@ -1450,10 +1418,13 @@ function RoutineForm({
 }: {
   value: Entity;
   onClose: () => void;
-  onSave: (value: Entity) => void;
+  onSave: (value: Entity) => Promise<boolean>;
   onDelete: (value: Entity) => void;
 }) {
+  const dialogRef = useActivityDialog(onClose);
   const [draft, setDraft] = useState(value);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const selected = Array.from({ length: 7 }, (_, i) => i + 1).filter(
     (calendarDay) => {
@@ -1467,26 +1438,28 @@ function RoutineForm({
     <div class="modal-backdrop" onClick={onClose}>
       <section
         class="modal"
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Việc hằng ngày"
+        aria-label="Hoạt động"
         onClick={(event) => event.stopPropagation()}
       >
         <div class="modal-top">
-          <h2>Việc hằng ngày</h2>
+          <h2>Hoạt động</h2>
           <button aria-label="Đóng" onClick={onClose}>
             ×
           </button>
         </div>
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             if (!selected.length) return;
-            onSave(draft);
+            if (saving) return;
+            setSaving(true); try { setSaveError(!await onSave(draft)); } finally { setSaving(false); }
           }}
         >
           <label>
-            Tên việc
+            Tên hoạt động
             <input
               maxlength={80}
               required
@@ -1504,7 +1477,7 @@ function RoutineForm({
               />
             </label>
             <label>
-              Giờ cần xong
+              Giờ bắt đầu
               <input
                 type="time"
                 required
@@ -1518,6 +1491,7 @@ function RoutineForm({
               />
             </label>
           </div>
+          <label class="inline"><input type="checkbox" checked={draft.linkedTimerMinutes != null} onChange={event => update("linkedTimerMinutes", event.currentTarget.checked ? 25 : null)} />Có dùng đồng hồ</label>
           <div class="form-row">
             <label>
               Nhắc trước (phút)
@@ -1535,8 +1509,8 @@ function RoutineForm({
                 }
               />
             </label>
-            <label>
-              Hẹn giờ kèm theo
+            {draft.linkedTimerMinutes != null && <label>
+              Đồng hồ (phút)
               <input
                 type="number"
                 min="5"
@@ -1555,7 +1529,7 @@ function RoutineForm({
                   )
                 }
               />
-            </label>
+            </label>}
           </div>
           <DayCheckboxes
             selected={selected}
@@ -1579,8 +1553,9 @@ function RoutineForm({
             />{" "}
             Đang dùng
           </label>
+          {saveError && <p role="alert">Chưa lưu được hoạt động. Nội dung vẫn giữ ở đây; hãy thử lại.</p>}
           <div class="actions">
-            <button class="primary" disabled={!selected.length}>
+            <button class="primary" disabled={!selected.length || saving}>
               Lưu việc
             </button>
             <button type="button" onClick={onClose}>
@@ -1641,6 +1616,7 @@ function History({ data, profileId }: { data: DataState; profileId: string }) {
   const completed = data.completions
     .filter((row) => routineMap.has(numberValue(row.entity.routineId)))
     .map((row) => ({
+      key: `completion:${row.id}`,
       title:
         routineMap.get(numberValue(row.entity.routineId)) ?? "Việc hằng ngày",
       time: numberValue(row.entity.completedAtMillis),
@@ -1648,11 +1624,14 @@ function History({ data, profileId }: { data: DataState; profileId: string }) {
     }));
   const entries = [
     ...sessions.map((row) => ({
-      title: stringValue(row.entity.taskTitle || "Tập trung"),
+      key: `session:${row.id}`, title: stringValue(row.entity.taskTitle || "Tập trung"),
       time: numberValue(row.entity.timestampMillis),
       detail: `${Math.floor(numberValue(row.entity.durationSeconds) / 60)} phút · ${row.entity.completed ? "Hoàn thành" : "Dừng sớm"}`,
     })),
     ...completed,
+    ...data.dayLogs.filter(row => !row.deleted && row.entity.profile_id === profileId && row.entity.source === "MANUAL" && row.entity.category !== "ROUTINE" && row.entity.end_minute != null).map(row => ({
+      key: `actual:${row.id}`, title: stringValue(row.entity.name), time: numberValue(row.entity.created_at), detail: "Hoàn thành · Không tính phút tập trung",
+    })),
   ].sort((a, b) => b.time - a.time);
   return (
     <section class="page history-page">
@@ -1698,7 +1677,7 @@ function History({ data, profileId }: { data: DataState; profileId: string }) {
       {entries.length ? (
         <div class="history-list">
           {entries.map((entry) => (
-            <article class="history-row" key={`${entry.time}-${entry.title}`}>
+            <article class="history-row" key={entry.key}>
               <span class="history-icon">✓</span>
               <div>
                 <strong>{entry.title}</strong>

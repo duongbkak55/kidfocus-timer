@@ -76,6 +76,7 @@ fun TaskEditScreen(
     viewModel: ScheduleViewModel,
     onBack: () -> Unit,
     onTodaySession: (() -> Unit)? = null,
+    activityViewModel: com.kidfocus.timer.ui.viewmodel.ActivityViewModel? = null,
 ) {
     val colors = KidFocusTheme.colors
     val context = LocalContext.current
@@ -84,6 +85,10 @@ fun TaskEditScreen(
     val localizedCustomName = taskTypeLabel(TaskType.CUSTOM)
     val savedTasks by viewModel.tasks.collectAsState()
 
+    var useTimer by remember(task.id) { mutableStateOf(true) }
+    var confirmNoTimer by remember { mutableStateOf<ScheduledTask?>(null) }
+    val saving by (activityViewModel?.busy ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
+    val saveError by (activityViewModel?.error ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
     var selectedType by remember(task.id, task.taskType) { mutableStateOf(task.taskType) }
     var selectedDefaultName by remember(task.id, task.taskType) { mutableStateOf(localizedDefaultName) }
     var emoji by remember(task.id, task.emoji) { mutableStateOf(task.emoji) }
@@ -113,6 +118,7 @@ fun TaskEditScreen(
         }
     }
 
+    androidx.activity.compose.BackHandler(enabled = saving) { }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -126,7 +132,7 @@ fun TaskEditScreen(
         ) {
             // Top bar
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, enabled = !saving) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.back),
@@ -271,6 +277,12 @@ fun TaskEditScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            if (activityViewModel != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.activities_use_timer), Modifier.weight(1f))
+                androidx.compose.material3.Switch(checked = useTimer, onCheckedChange = { useTimer = it },
+                    modifier = Modifier.testTag("activity_use_timer"))
+            }
+            if (useTimer) {
             // Duration sliders
             SectionLabel(stringResource(R.string.schedule_duration))
             Spacer(modifier = Modifier.height(8.dp))
@@ -290,13 +302,14 @@ fun TaskEditScreen(
                 valueLabel = stringResource(R.string.parent_minutes_format, breakMinutes),
             )
 
+            }
+            if (saveError) Text(stringResource(R.string.activities_error), color = MaterialTheme.colorScheme.error)
             Spacer(modifier = Modifier.height(32.dp))
 
             // Save button
             Button(
                 onClick = {
-                    viewModel.saveTask(
-                        task.copy(
+                    val updated = task.copy(
                             taskType = selectedType,
                             name = name.ifBlank { selectedDefaultName },
                             emoji = emoji,
@@ -309,9 +322,14 @@ fun TaskEditScreen(
                             isCustom = selectedType == TaskType.CUSTOM,
                             photoUri = photoUri,
                         )
-                    )
-                    onBack()
+                    if (useTimer) {
+                        if (activityViewModel != null) activityViewModel.saveTimed(updated, onBack)
+                        else { viewModel.saveTask(updated); onBack() }
+                    }
+                    else if (isNew) activityViewModel?.saveWithoutTimer(updated, onBack)
+                    else confirmNoTimer = updated
                 },
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
@@ -360,6 +378,16 @@ fun TaskEditScreen(
             },
         )
     }
+    confirmNoTimer?.let { updated ->
+        androidx.compose.material3.AlertDialog(onDismissRequest = { confirmNoTimer = null },
+            title = { Text(stringResource(R.string.activities_no_timer)) },
+            text = { Text(stringResource(R.string.activities_convert_help)) },
+            confirmButton = { androidx.compose.material3.TextButton(enabled = !saving, onClick = {
+                activityViewModel?.saveWithoutTimer(updated, onBack); confirmNoTimer = null
+            }) { Text(stringResource(R.string.schedule_save)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmNoTimer = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+
 }
 
 @Composable

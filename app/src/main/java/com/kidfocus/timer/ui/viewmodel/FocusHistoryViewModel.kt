@@ -12,22 +12,26 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class FocusHistoryViewModel @Inject constructor(
     private val sessions: SessionRepository,
     routines: RoutineRepository,
     private val profiles: ChildProfileRepository,
+    logs: com.kidfocus.timer.data.repository.DayLogRepository,
 ) : ViewModel() {
     val history: StateFlow<FocusHistory?> = combine(
         sessions.getSessionsSince(0),
         routines.observeAll(),
         routines.observeAllCompletions(),
         profiles.activeProfileId,
-    ) { sessionRows, routineRows, completions, profileId ->
-        buildFocusHistory(sessionRows, routineRows, completions, profileId)
+        profiles.activeProfileId.flatMapLatest(logs::observe),
+    ) { sessionRows, routineRows, completions, profileId, actuals ->
+        buildFocusHistory(sessionRows, routineRows, completions, profileId, actuals = actuals)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun deleteOne(id: Long) = viewModelScope.launch {
