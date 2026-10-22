@@ -130,7 +130,7 @@ test("guest can create a schedule offline and resume it after reopening", async 
   assert.deepEqual(await page.evaluate(() => window.__analyticsEvents), ["guest_start"]);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.locator(".bottom-nav").getByRole("button", { name: "Lịch" }).click();
-  await page.getByRole("button", { name: "+ Hoạt động" }).click();
+  await page.getByRole("button", { name: "+ Thêm hoạt động" }).click();
   await page.getByRole("dialog").getByLabel("Tên hoạt động").fill("Đọc sách thử");
   await page.getByRole("button", { name: "Lưu hoạt động" }).click();
   await page.getByText("Đọc sách thử").first().waitFor();

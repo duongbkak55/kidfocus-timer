@@ -14,6 +14,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import com.kidfocus.timer.domain.activity.Activity
+import com.kidfocus.timer.domain.daylog.DayLogSource
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -21,6 +24,7 @@ class TaskAlarmReceiver : BroadcastReceiver() {
 
     @Inject lateinit var repository: ScheduledTaskRepository
     @Inject lateinit var alarmScheduler: AlarmScheduler
+    @Inject lateinit var dayLogs: com.kidfocus.timer.data.repository.DayLogRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         val taskName = intent.getStringExtra(EXTRA_TASK_NAME) ?: return
@@ -28,8 +32,7 @@ class TaskAlarmReceiver : BroadcastReceiver() {
         val taskId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
         val dayOfWeek = intent.getIntExtra(EXTRA_DAY_OF_WEEK, -1)
 
-        showNotification(context, taskName, emoji)
-
+        // Read the current record: a merged/disabled item or completed/skipped occurrence must not notify.
         // Reschedule same alarm for next week
         if (taskId >= 0 && dayOfWeek >= 0) {
             val pendingResult = goAsync()
@@ -37,7 +40,15 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                 try {
                     val tasks = repository.getEnabledTasks()
                     val task = tasks.find { it.id == taskId }
-                    task?.let { alarmScheduler.scheduleTask(it) }
+                    task?.let {
+                        val activity = Activity.Task(it)
+                        val suppressed = dayLogs.observe(it.childProfileId).first().any { entry ->
+                            activity.matches(entry, java.time.LocalDate.now()) && (entry.source == DayLogSource.SKIP ||
+                                entry.source == DayLogSource.TIMER_DONE || entry.source == DayLogSource.MANUAL && entry.endMinute != null)
+                        }
+                        if (!suppressed) showNotification(context, taskName, emoji)
+                        alarmScheduler.scheduleTask(it)
+                    }
                 } finally {
                     pendingResult.finish()
                 }

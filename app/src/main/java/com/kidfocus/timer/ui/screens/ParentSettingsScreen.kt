@@ -52,9 +52,6 @@ fun ParentSettingsScreen(
     settingsViewModel: SettingsViewModel,
     onBack: () -> Unit,
     onSetPin: () -> Unit,
-    onOpenSchedule: () -> Unit = {},
-    onOpenSmartSchedule: () -> Unit = {},
-    onOpenRoutineSettings: () -> Unit = {},
     onOpenCloudSync: () -> Unit = {},
     onOpenSubscription: () -> Unit = {},
     onOpenChildProfiles: () -> Unit = {},
@@ -117,33 +114,7 @@ fun ParentSettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Section: Schedule
-            SectionHeader(text = stringResource(R.string.parent_section_study_schedule))
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(
-                onClick = onOpenSchedule,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
-            ) {
-                Text(
-                    text = stringResource(R.string.parent_manage_study_schedule),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.onPrimary,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            androidx.compose.material3.OutlinedCard(onClick = onOpenSmartSchedule, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.smart_hours_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.smart_advice_title), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            Text(stringResource(R.string.activities_settings_hint), color = colors.onBackground)
             Spacer(modifier = Modifier.height(24.dp))
 
             SettingToggleRow(
@@ -218,18 +189,6 @@ fun ParentSettingsScreen(
                 valueRange = TimerSettings.MIN_DAILY_GOAL_MINUTES.toFloat()..TimerSettings.MAX_DAILY_GOAL_MINUTES.toFloat(),
                 onValueChange = { settingsViewModel.updateDailyGoal(it.toInt()) },
                 valueLabel = stringResource(R.string.parent_minutes_format, current.dailyGoalMinutes),
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            SectionHeader(text = stringResource(R.string.parent_section_routines))
-            Spacer(modifier = Modifier.height(12.dp))
-            SettingRow(
-                icon = "📅",
-                title = stringResource(R.string.parent_manage_routines),
-                subtitle = stringResource(R.string.parent_manage_routines_subtitle),
-                onClick = onOpenRoutineSettings,
-                trailingContent = { Text("›", style = MaterialTheme.typography.headlineSmall) },
             )
 
             Spacer(modifier = Modifier.height(24.dp))

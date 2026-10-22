@@ -79,6 +79,7 @@ class UxParentRoutesTest {
                         childDailyScheduleDestinations(nav, schedule, logs, timer, settings, permission, false)
                         parentPinEntry(nav, settings)
                         parentAccountDestination(nav, settings, account)
+                        parentScheduleDestination(NavRoutes.Schedule.route, nav, settings) { Text("Unified activities") }
                         parentTaskEditorDestination(nav, settings, schedule)
                     }
                 }
@@ -147,6 +148,15 @@ class UxParentRoutesTest {
         compose.onNodeWithTag("today_activity_start").performScrollTo().performClick()
         verify(exactly = 1) { timer.startFocusForActivity("Draw a cat", 25 * 60) }
         verify(exactly = 0) { schedule.saveTask(any()) }
+    }
+
+    @Test fun adjustScheduleIsReachableFromChildCalendarButRequiresPin() {
+        graph(NavRoutes.DailySchedule.route)
+        compose.onNodeWithTag("daily_adjust_schedule").performClick()
+        compose.onNodeWithText("Unified activities").assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.pin_verify_title)).assertIsDisplayed()
+        pin()
+        compose.onNodeWithText("Unified activities").assertIsDisplayed()
     }
 
     @Test fun dailyGapOnTodayPastOrFutureDayAlwaysOpensTodaySessionNotWeeklyEditor() {

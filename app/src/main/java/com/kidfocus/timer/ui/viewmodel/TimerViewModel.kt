@@ -46,6 +46,28 @@ class TimerViewModel @Inject constructor(
 
     private val _timerState = MutableStateFlow(TimerState.IDLE)
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
+    private val _activeActivityKey = MutableStateFlow<String?>(null)
+    val activeActivityKey = _activeActivityKey.asStateFlow()
+
+    private var pendingFocusStart: (() -> Unit)? = null
+    private val _focusSwitchRequested = MutableStateFlow(false)
+    val focusSwitchRequested = _focusSwitchRequested.asStateFlow()
+
+    private fun requestFocus(key: String?, start: () -> Unit) {
+        val state = _timerState.value
+        if (state.phase.isFocus && (state.isRunning || state.isPaused)) {
+            if (key != null && key == _activeActivityKey.value) return
+            pendingFocusStart = start
+            _focusSwitchRequested.value = true
+        } else start()
+    }
+    fun cancelFocusSwitch() { pendingFocusStart = null; _focusSwitchRequested.value = false }
+    fun confirmFocusSwitch() {
+        val start = pendingFocusStart ?: return
+        cancelFocusSwitch()
+        stop() // Existing service command queue saves the early stop before processing the new start.
+        start()
+    }
 
     /**
      * Emits the actual seconds of the session that just completed.
@@ -92,11 +114,13 @@ class TimerViewModel @Inject constructor(
 
         // Emit completion feedback only once after natural or early completion, never manual stop.
         if (state.isFinished && state.totalSeconds != lastRecordedTotalSeconds) {
+            cancelFocusSwitch()
             lastRecordedTotalSeconds = state.totalSeconds
             viewModelScope.launch {
                 if (state.phase.isFocus) {
                     _completedSessionSeconds.value = state.totalSeconds
                     completeLinkedRoutineIfNeeded()
+                    _activeActivityKey.value = null
                 }
             }
         }
@@ -123,22 +147,31 @@ class TimerViewModel @Inject constructor(
     /** Starts a focus countdown of [totalSeconds] seconds. */
     fun startFocusForActivity(name: String, totalSeconds: Int) {
         require(name.isNotBlank())
-        linkedRoutineId = null
-        linkedOccurrenceDate = null
-        startFocusInternal(totalSeconds, activityName = name.trim().take(80), category = DayLogCategory.OTHER)
+        requestFocus(null) {
+            linkedRoutineId = null
+            linkedOccurrenceDate = null
+            _activeActivityKey.value = null
+            startFocusInternal(totalSeconds, activityName = name.trim().take(80), category = DayLogCategory.OTHER)
+        }
     }
 
     /** Starts a focus timer that completes the linked routine only after the timer finishes. */
     fun startFocusForRoutine(routineId: Long, occurrenceDate: LocalDate, totalSeconds: Int, activityName: String) {
-        linkedRoutineId = routineId
-        linkedOccurrenceDate = occurrenceDate
-        startFocusInternal(totalSeconds, activityName = activityName, category = DayLogCategory.ROUTINE)
+        requestFocus("routines:$routineId") {
+            linkedRoutineId = routineId
+            linkedOccurrenceDate = occurrenceDate
+            _activeActivityKey.value = "routines:$routineId"
+            startFocusInternal(totalSeconds, activityName = activityName, category = DayLogCategory.ROUTINE)
+        }
     }
 
     fun startFocusForTask(task: com.kidfocus.timer.domain.model.ScheduledTask, totalSeconds: Int = task.focusDurationMinutes * 60) {
-        linkedRoutineId = null
-        linkedOccurrenceDate = null
-        startFocusInternal(totalSeconds, task.id, task.name, DayLogCategory.valueOf(task.taskType.category.name))
+        requestFocus("tasks:${task.id}") {
+            linkedRoutineId = null
+            linkedOccurrenceDate = null
+            _activeActivityKey.value = "tasks:${task.id}"
+            startFocusInternal(totalSeconds, task.id, task.name, DayLogCategory.valueOf(task.taskType.category.name))
+        }
     }
 
     private fun startFocusInternal(totalSeconds: Int, taskId: Long? = null, activityName: String? = null,
@@ -196,6 +229,8 @@ class TimerViewModel @Inject constructor(
 
     /** Stops the timer and resets to idle. */
     fun stop() {
+        cancelFocusSwitch()
+        _activeActivityKey.value = null
         awaitingPhase = null
         _completedSessionSeconds.value = 0
         timerBinder?.stop() ?: sendServiceAction(TimerService.ACTION_STOP)

@@ -85,6 +85,18 @@ export class GuestStore {
       [name]: { ...this.records.docs[name], [candidate.id]: candidate.data },
     } });
   }
+  async replaceTaskWithRoutine(task, routine) {
+    const options = { nowMillis: this.now(), deviceId: "guest" };
+    const replacement = reference.toDoc("routines", routine, options);
+    const original = this.records.docs.tasks[String(task.id)];
+    const disabled = original ? reference.toDoc("tasks", { ...task, enabled: false }, options) : null;
+    if (!replacement || (original && !disabled) || this.records.docs.routines[replacement.id])
+      throw new Error("Không thể đổi hoạt động. Vui lòng mở lại và thử lại.");
+    this.persist({ ...this.records, docs: { ...this.records.docs,
+      tasks: disabled ? { ...this.records.docs.tasks, [disabled.id]: disabled.data } : this.records.docs.tasks,
+      routines: { ...this.records.docs.routines, [replacement.id]: replacement.data },
+    } });
+  }
   async writeExtra(name, entity, deleted = false) {
     const candidate = extraSync.toDoc(name, entity, {
       nowMillis: this.now(), deviceId: "guest", deleted,

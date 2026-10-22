@@ -123,7 +123,7 @@ fun FocusHistoryScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                 }
-                if (onDeleteAll != null && history.days.any { day -> day.rows.any { !it.routine } }) {
+                if (onDeleteAll != null && history.days.any { day -> day.rows.any { !it.routine && it.id != null } }) {
                     TextButton(onClick = { confirmAll = true }, modifier = Modifier.testTag("history_delete_all")) {
                         Text(stringResource(R.string.history_clear_all))
                     }
@@ -162,7 +162,8 @@ private fun HistoryRow(row: FocusHistoryRow, onDelete: (() -> Unit)?) {
                     fontWeight = FontWeight.SemiBold)
                 val time = Instant.ofEpochMilli(row.timestampMillis).atZone(ZoneId.systemDefault())
                     .format(DateTimeFormatter.ofPattern("HH:mm"))
-                val detail = if (row.routine) stringResource(R.string.history_routine_done)
+                val detail = if (row.manual) stringResource(R.string.activities_done)
+                    else if (row.routine) stringResource(R.string.history_routine_done)
                     else stringResource(R.string.history_duration, row.durationSeconds?.div(60) ?: 0)
                 Text("$time  ·  $detail", style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurface.copy(alpha = 0.7f))

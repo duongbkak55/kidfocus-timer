@@ -758,4 +758,26 @@
     <string name="activity_scope_weekly_help">Muốn đặt giờ và lặp lại mỗi tuần? Phụ huynh cần nhập PIN trước khi sửa lịch.</string>
     <string name="activity_scope_weekly">Lặp hằng tuần (phụ huynh)</string>
     <string name="activity_scope_plan_help">Lịch này lặp lại mỗi tuần. Nếu chỉ làm một phiên hôm nay, hãy dùng “Chỉ phiên hôm nay”.</string>
+
+    <string name="activities_adjust">Điều chỉnh lịch</string>
+    <string name="activities_add">+ Thêm hoạt động</string>
+    <string name="activities_ai">Góp ý AI và áp dụng dần</string>
+    <string name="activities_plan_help">Một danh sách hoạt động cho mọi tuần. Chọn hoạt động để sửa; khi thêm, có thể chọn chỉ hôm nay.</string>
+    <string name="activities_no_timer">Không dùng đồng hồ</string>
+    <string name="activities_use_timer">Có dùng đồng hồ</string>
+    <string name="activities_timer_minutes">Đồng hồ · %1$d phút</string>
+    <string name="activities_disabled">Đã tắt</string>
+    <string name="activities_edit">Sửa</string>
+    <string name="activities_done">Hoàn thành</string>
+    <string name="activities_error">Chưa lưu được. Vui lòng thử lại.</string>
+    <string name="activities_duplicate">“%1$s” có hai mục cùng giờ và ngày lặp.</string>
+    <string name="activities_merge">Gộp mục trùng</string>
+    <string name="activities_merge_help">Giữ “%1$s” có đồng hồ và tắt mục trùng. Toàn bộ lịch sử vẫn được giữ; có thể bật lại mục đã tắt.</string>
+    <string name="activities_convert_help">Bản có đồng hồ cũ sẽ được tắt, giữ lịch sử. Hoạt động mới không dùng đồng hồ sẽ được thêm vào lịch.</string>
+    <string name="activities_settings_hint">Quản lý hoạt động và góp ý AI ở Lịch → Điều chỉnh lịch.</string>
+    <string name="activities_return">Quay lại phiên đang chạy</string>
+    <string name="activities_loading">Đang tải hoạt động. Nếu mục đã bị xoá, hãy quay lại lịch.</string>
+    <string name="activities_switch_title">Chuyển sang hoạt động khác?</string>
+    <string name="activities_switch_help">Phiên đang chạy sẽ được lưu là dừng sớm trước khi bắt đầu hoạt động mới.</string>
+    <string name="activities_switch_confirm">Lưu phiên cũ và chuyển</string>
 </resources>

@@ -95,6 +95,7 @@ fun HomeScreen(
     childProfile: ChildProfileEntity = ChildProfileEntity.default(),
     onOpenProfilePicker: () -> Unit = {},
     onOpenFocusHistory: () -> Unit = {},
+    activityViewModel: com.kidfocus.timer.ui.viewmodel.ActivityViewModel? = null,
 ) {
     val colors = KidFocusTheme.colors
     val activeChildName = childProfileName(childProfile)
@@ -303,6 +304,30 @@ fun HomeScreen(
 
             HistoryEntryPoints(focusMinutes, focusCount, goalProgress, onOpenFocusHistory)
 
+            if (activityViewModel != null) {
+                val runningKey by timerViewModel.activeActivityKey.collectAsState()
+                val activities by activityViewModel.items.collectAsState()
+                val entries by activityViewModel.entries.collectAsState()
+                val completions by activityViewModel.completions.collectAsState()
+                val busy by activityViewModel.busy.collectAsState()
+                val activityError by activityViewModel.error.collectAsState()
+                Text(stringResource(R.string.home_schedule_today), style = MaterialTheme.typography.titleMedium)
+                if (activityError) Text(stringResource(R.string.activities_error), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                ActivityTodayCards(activities, entries, completions, busy, onFocus = { item ->
+                    if (item.key == runningKey) onStartFocus() else {
+                    when (item) {
+                        is com.kidfocus.timer.domain.activity.Activity.Task -> { selectedFocusTaskId = item.id; selectedFocusRoutineId = null }
+                        is com.kidfocus.timer.domain.activity.Activity.Routine -> { selectedFocusTaskId = null; selectedFocusRoutineId = item.id }
+                    }
+                    customFocusActivity = false
+                    chosenMinutes = FocusTimePolicy.selection(item.timer ?: 25)
+                    chooseFocusTime = true
+                    }
+                }, onComplete = activityViewModel::complete, onSkip = activityViewModel::skip, onUndo = activityViewModel::undo, runningKey = runningKey)
+                androidx.compose.material3.OutlinedButton(onClick = onOpenDailySchedule, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.daily_schedule_title))
+                }
+            } else {
             // Today's schedule preview
             if (todayTasks.isNotEmpty()) {
                 Surface(
@@ -383,6 +408,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            }
             // Timer settings summary
             val focus = settings?.focusDurationMinutes ?: 25
             val breakMin = settings?.breakDurationMinutes ?: 5

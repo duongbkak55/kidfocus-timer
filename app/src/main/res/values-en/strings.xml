@@ -732,4 +732,26 @@
     <string name="activity_scope_weekly_help">Want to set a time and repeat every week? A parent must enter their PIN before editing the schedule.</string>
     <string name="activity_scope_weekly">Repeat weekly (parent)</string>
     <string name="activity_scope_plan_help">This schedule repeats every week. For a single session, choose “This session today only”.</string>
+
+    <string name="activities_adjust">Adjust schedule</string>
+    <string name="activities_add">+ Add activity</string>
+    <string name="activities_ai">AI advice and gradual changes</string>
+    <string name="activities_plan_help">One activity list for every week. Select an activity to edit; new activities can be for today only.</string>
+    <string name="activities_no_timer">No timer</string>
+    <string name="activities_use_timer">Use a timer</string>
+    <string name="activities_timer_minutes">Timer · %1$d min</string>
+    <string name="activities_disabled">Disabled</string>
+    <string name="activities_edit">Edit</string>
+    <string name="activities_done">Complete</string>
+    <string name="activities_error">Could not save. Please try again.</string>
+    <string name="activities_duplicate">“%1$s” has two entries with the same time and repeat days.</string>
+    <string name="activities_merge">Merge duplicate</string>
+    <string name="activities_merge_help">Keep “%1$s” with its timer and disable the duplicate. All history is kept; the disabled item can be enabled again.</string>
+    <string name="activities_convert_help">The original timed activity will be disabled and its history kept. A new activity without a timer will be added.</string>
+    <string name="activities_settings_hint">Manage activities and AI advice in Schedule → Adjust schedule.</string>
+    <string name="activities_return">Return to current session</string>
+    <string name="activities_loading">Loading activity. If it was deleted, return to the schedule.</string>
+    <string name="activities_switch_title">Switch activity?</string>
+    <string name="activities_switch_help">The current session will be saved as an early stop before starting the new activity.</string>
+    <string name="activities_switch_confirm">Save current session and switch</string>
 </resources>

@@ -127,6 +127,7 @@ internal fun NavGraphBuilder.parentTaskEditorDestination(
     navController: NavHostController,
     settingsViewModel: SettingsViewModel,
     scheduleViewModel: ScheduleViewModel,
+    activityViewModel: com.kidfocus.timer.ui.viewmodel.ActivityViewModel? = null,
 ) {
     composable(
         route = NavRoutes.TaskEdit.route,
@@ -145,9 +146,19 @@ internal fun NavGraphBuilder.parentTaskEditorDestination(
         ParentProtectedContent(NavRoutes.TaskEdit.buildRoute(taskId, type.name, hour, minute),
             navController, settingsViewModel, routePattern = NavRoutes.TaskEdit.route) {
             val tasks by scheduleViewModel.tasks.collectAsState()
-            val base = tasks.find { it.id == taskId } ?: scheduleViewModel.taskFromType(type)
+            val saved = tasks.find { it.id == taskId }
+            if (taskId > 0L && saved == null) {
+                androidx.compose.foundation.layout.Column {
+                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.kidfocus.timer.R.string.activities_loading))
+                    androidx.compose.material3.TextButton(onClick = { navController.popBackStack() }) {
+                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.kidfocus.timer.R.string.back))
+                    }
+                }
+                return@ParentProtectedContent
+            }
+            val base = saved ?: scheduleViewModel.taskFromType(type)
             val task = if (hour >= 0) base.copy(hour = hour, minute = minute.coerceAtLeast(0)) else base
-            TaskEditScreen(task, scheduleViewModel, onBack = { navController.popBackStack() },
+            TaskEditScreen(task, scheduleViewModel, onBack = { navController.popBackStack() }, activityViewModel = activityViewModel,
                 onTodaySession = {
                     navController.navigate(NavRoutes.TodayActivity.route) {
                         popUpTo(NavRoutes.TaskEdit.route) { inclusive = true }

@@ -81,7 +81,7 @@ class DayLogViewModel @Inject constructor(private val logs: DayLogRepository, pr
         val today = LocalDate.now()
         if (task.id <= 0 || task.childProfileId != profile || !task.enabled ||
             DayCodec.toCalendar(today.dayOfWeek) !in task.daysOfWeek || data.value.entries.any {
-                !it.deleted && it.source == DayLogSource.SKIP && it.date == today && it.taskId == task.id
+                !it.deleted && it.source == DayLogSource.SKIP && it.category != DayLogCategory.ROUTINE && it.date == today && it.taskId == task.id
             }) return
         if (!pendingSkips.add(task.id)) return
         viewModelScope.launch {

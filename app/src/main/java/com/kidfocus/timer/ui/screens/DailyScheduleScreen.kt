@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kidfocus.timer.domain.activity.*
 import com.kidfocus.timer.R
 import com.kidfocus.timer.domain.schedule.*
 import com.kidfocus.timer.domain.model.ScheduledTask
@@ -62,6 +63,13 @@ private fun buildTimeline(tasks: List<ScheduledTask>, anchors: ScheduleAnchors, 
 @Composable
 fun DailyScheduleScreen(
     viewModel: ScheduleViewModel,
+    unifiedActivities: List<Activity>? = null,
+    routineCompletions: List<com.kidfocus.timer.data.database.RoutineCompletionEntity> = emptyList(),
+    onAdjustSchedule: () -> Unit = {},
+    onCompleteActivity: (ScheduledTask) -> Unit = {},
+    activityBusy: Boolean = false,
+    activityError: Boolean = false,
+    runningActivityKey: String? = null,
     onBack: () -> Unit,
     onStartTask: (ScheduledTask) -> Unit,
     onSkipTask: (ScheduledTask) -> Unit = {},
@@ -75,7 +83,8 @@ fun DailyScheduleScreen(
     alarmPermission: ScheduleAlarmPermissionViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
 ) {
     val colors = KidFocusTheme.colors
-    val tasks by viewModel.tasks.collectAsState()
+    val savedTasks by viewModel.tasks.collectAsState()
+    val tasks = unifiedActivities?.map { it.asTimelineTask() } ?: savedTasks
     val anchors by viewModel.anchors.collectAsState()
 
     val today = Calendar.getInstance()
@@ -113,6 +122,10 @@ fun DailyScheduleScreen(
                 )
             }
 
+            androidx.compose.material3.OutlinedButton(onClick = onAdjustSchedule,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("daily_adjust_schedule")) {
+                Text(stringResource(R.string.activities_adjust))
+            }
             androidx.compose.material3.TextButton(
                 onClick = { onActualAndComparison(java.time.LocalDate.of(
                     displayCal.get(Calendar.YEAR), displayCal.get(Calendar.MONTH) + 1, displayCal.get(Calendar.DAY_OF_MONTH))) },
@@ -128,6 +141,7 @@ fun DailyScheduleScreen(
                 Text(stringResource(R.string.quick_title))
             }
 
+            if (activityError) Text(stringResource(R.string.activities_error), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
             ScheduleExactAlarmReminder(alarmPermission)
 
             // Week strip
@@ -195,6 +209,10 @@ fun DailyScheduleScreen(
                         when (item) {
                             is ScheduleTimelineItem.Task -> {
                                 val task = item.task
+                                val activity = unifiedActivities?.firstOrNull { it.asTimelineTask().id == task.id }
+                                val date = java.time.LocalDate.of(displayCal.get(Calendar.YEAR), displayCal.get(Calendar.MONTH) + 1, displayCal.get(Calendar.DAY_OF_MONTH))
+                                val taskEntries = actualEntries.filter { if (activity == null) it.taskId == task.id && it.category != com.kidfocus.timer.domain.daylog.DayLogCategory.ROUTINE else activity.matches(it, date) }
+                                val routineDone = activity is Activity.Routine && routineCompletions.any { it.routineId == activity.id && it.occurrenceDate == date.toString() }
                                 val taskMinutes = item.start
                                 val nowMinutes = nowHour * 60 + nowMin
                                 val isPast = isToday && taskMinutes + task.focusDurationMinutes < nowMinutes
@@ -204,23 +222,24 @@ fun DailyScheduleScreen(
                                     timeLabel = timelineTime(item.start),
                                     isPast = isPast,
                                     isCurrent = isCurrent,
-                                    recorded = actualEntries.any { !it.deleted && it.source != DayLogSource.SKIP && it.taskId == task.id && it.endMinute != null &&
+                                    recorded = routineDone || taskEntries.any { !it.deleted && it.source != DayLogSource.SKIP &&  it.endMinute != null &&
                                         it.date == java.time.LocalDate.of(displayCal.get(Calendar.YEAR), displayCal.get(Calendar.MONTH) + 1,
                                             displayCal.get(Calendar.DAY_OF_MONTH)) },
-                                    completed = actualEntries.any { !it.deleted && it.source == DayLogSource.TIMER_DONE &&
-                                        it.taskId == task.id && it.date == java.time.LocalDate.of(displayCal.get(Calendar.YEAR),
+                                    completed = routineDone || taskEntries.any { !it.deleted && (it.source == DayLogSource.TIMER_DONE || it.source == DayLogSource.MANUAL && it.endMinute != null) &&
+                                         it.date == java.time.LocalDate.of(displayCal.get(Calendar.YEAR),
                                             displayCal.get(Calendar.MONTH) + 1, displayCal.get(Calendar.DAY_OF_MONTH)) },
-                                    inProgress = actualEntries.any { !it.deleted && it.source == DayLogSource.TIMER &&
-                                        it.taskId == task.id && it.endMinute == null &&
+                                    inProgress = activity?.key != null && activity.key == runningActivityKey || taskEntries.any { !it.deleted && it.source == DayLogSource.TIMER &&
+                                         it.endMinute == null &&
                                         it.date == java.time.LocalDate.of(displayCal.get(Calendar.YEAR), displayCal.get(Calendar.MONTH) + 1,
                                             displayCal.get(Calendar.DAY_OF_MONTH)) },
-                                    skipEntry = actualEntries.firstOrNull { !it.deleted && it.source == DayLogSource.SKIP &&
-                                        it.taskId == task.id && it.date == java.time.LocalDate.of(displayCal.get(Calendar.YEAR),
+                                    skipEntry = taskEntries.firstOrNull { !it.deleted && it.source == DayLogSource.SKIP &&
+                                         it.date == java.time.LocalDate.of(displayCal.get(Calendar.YEAR),
                                             displayCal.get(Calendar.MONTH) + 1, displayCal.get(Calendar.DAY_OF_MONTH)) },
-                                    onStart = { onStartTask(task) },
+                                    onStart = { if (isToday) onStartTask(task) },
+                                    onComplete = { onCompleteActivity(task) },
                                     onSkip = { onSkipTask(task) },
                                     onUndoSkip = onUndoSkip,
-                                    canSkip = isToday,
+                                    canSkip = isToday, busy = activityBusy,
                                 )
                             }
                             is ScheduleTimelineItem.Anchor -> {
@@ -317,9 +336,11 @@ private fun TimelineTaskItem(
     inProgress: Boolean,
     skipEntry: DayLogEntry?,
     onStart: () -> Unit,
+    onComplete: () -> Unit,
     onSkip: () -> Unit,
     onUndoSkip: (DayLogEntry) -> Unit,
     canSkip: Boolean,
+    busy: Boolean,
 ) {
     val colors = KidFocusTheme.colors
     val alpha = if (isPast) 0.4f else 1f
@@ -381,7 +402,8 @@ private fun TimelineTaskItem(
                     if (isCurrent) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                     else Modifier
                 )
-                .clickable(onClickLabel = stringResource(R.string.home_focus_task_action, task.name)) { onStart() }
+                .clickable(enabled = (task.focusDurationMinutes > 0 || inProgress) && canSkip && !busy,
+                    onClickLabel = stringResource(R.string.home_focus_task_action, task.name)) { onStart() }
                 .testTag("daily_focus_task_${task.id}")
                 .padding(12.dp),
         ) {
@@ -416,36 +438,40 @@ private fun TimelineTaskItem(
                         }
                     }
                     Text(
-                        text = stringResource(
-                            R.string.daily_task_duration,
-                            task.focusDurationMinutes,
-                            task.breakDurationMinutes,
-                        ),
+                        text = if (task.focusDurationMinutes > 0) stringResource(R.string.activities_timer_minutes, task.focusDurationMinutes)
+                            else stringResource(R.string.activities_no_timer),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onBackground.copy(alpha = 0.5f * alpha),
                     )
-                    if (completed) Text(stringResource(R.string.daily_completed),
-                        style = MaterialTheme.typography.labelSmall, color = colors.primary)
-                    else if (recorded) Text(stringResource(R.string.daily_recorded),
-                        style = MaterialTheme.typography.labelSmall, color = colors.primary)
-                    if (inProgress) Text(stringResource(R.string.daily_in_progress),
-                        style = MaterialTheme.typography.labelSmall, color = colors.primary)
-                    if (skipEntry != null && !recorded && !inProgress) Text(stringResource(R.string.daily_skipped_today),
-                        style = MaterialTheme.typography.labelSmall, color = colors.onBackground)
-                    if (canSkip && !recorded && !inProgress) {
-                        androidx.compose.material3.TextButton(onClick = {
+                    if (completed) {
+                        Text(stringResource(R.string.daily_completed), style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                    } else if (recorded) {
+                        Text(stringResource(R.string.daily_recorded), style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                    }
+                    if (inProgress) {
+                        Text(stringResource(R.string.daily_in_progress), style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                    }
+                    if (skipEntry != null && !completed && !inProgress) {
+                        Text(stringResource(R.string.daily_skipped_today), style = MaterialTheme.typography.labelSmall, color = colors.onBackground)
+                    }
+                    if (canSkip && !completed && !inProgress && skipEntry == null) {
+                        androidx.compose.material3.TextButton(onClick = onComplete, enabled = !busy,
+                            modifier = Modifier.testTag("daily_complete_${task.id}")) { Text(stringResource(R.string.activities_done)) }
+                    }
+                    if (canSkip && !completed && !inProgress) {
+                        androidx.compose.material3.TextButton(enabled = !busy, onClick = {
                             if (skipEntry == null) onSkip() else onUndoSkip(skipEntry)
                         }, modifier = Modifier.testTag("daily_skip_${task.id}")) {
                             Text(stringResource(if (skipEntry == null) R.string.daily_skip_today else R.string.smart_undo))
                         }
                     }
                 }
-                Box(
+                if ((task.focusDurationMinutes > 0 || inProgress) && canSkip) Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(colors.primary.copy(alpha = if (isCurrent) 1f else 0.15f))
-                        .clickable { onStart() },
+                        .clickable(enabled = !busy) { onStart() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
