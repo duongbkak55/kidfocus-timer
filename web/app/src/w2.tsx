@@ -3,6 +3,8 @@ import type { AppStore, DataState } from "./cloud";
 import { dateKey, reference, timeLabel, type Entity } from "./model";
 import * as guestLearning from "./guest-learning.mjs";
 
+declare const __APP_VERSION__: string;
+
 const ageBands = [
   ["2-3", "2–3 tuổi"],
   ["4-5", "4–5 tuổi"],
@@ -574,6 +576,7 @@ export function Settings({
           <button class="primary">Lưu cài đặt</button>
         </form>
       </div>
+      <p class="muted">Phiên bản {__APP_VERSION__}</p>
     </section>
   );
 }

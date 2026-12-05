@@ -162,6 +162,7 @@
     <string name="parent_change_pin">Đổi PIN</string>
     <string name="parent_create_pin">Tạo PIN</string>
     <string name="parent_remove_pin">Xóa PIN</string>
+    <string name="parent_app_version">Phiên bản %1$s</string>
     <string name="parent_minutes_format">%d phút</string>
 
     <!-- Timer service notifications -->

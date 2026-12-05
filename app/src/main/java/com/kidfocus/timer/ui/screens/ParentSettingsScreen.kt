@@ -37,6 +37,7 @@ import com.kidfocus.timer.domain.model.TimerSettings
 import com.kidfocus.timer.data.cloud.CloudAccount
 import com.kidfocus.timer.data.cloud.CloudSyncStatus
 import androidx.compose.material3.CircularProgressIndicator
+import com.kidfocus.timer.BuildConfig
 import com.kidfocus.timer.R
 import com.kidfocus.timer.ui.components.SettingRow
 import com.kidfocus.timer.ui.components.SettingSliderRow
@@ -299,6 +300,13 @@ fun ParentSettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+
+            Text(
+                text = stringResource(R.string.parent_app_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

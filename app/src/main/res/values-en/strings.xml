@@ -148,6 +148,7 @@
     <string name="parent_change_pin">Change PIN</string>
     <string name="parent_create_pin">Create PIN</string>
     <string name="parent_remove_pin">Remove PIN</string>
+    <string name="parent_app_version">Version %1$s</string>
     <string name="parent_minutes_format">%d minutes</string>
 
     <string name="notification_focus_title">Focus time</string>
