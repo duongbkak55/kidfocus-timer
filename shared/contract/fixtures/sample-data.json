@@ -1,0 +1,14 @@
+{
+  "contract": "kidfocus-sample-data",
+  "schemaVersion": 2,
+  "note": "One valid sample doc per entity. Both platforms must round-trip these through toDoc/fromDoc and keep schemaVersion=2.",
+  "docs": {
+    "profiles": [ { "id": "be-na", "name": "Bé Na", "avatarEmoji": "🐣", "ageBand": "5-6", "createdAtMillis": 1000, "archived": false } ],
+    "tasks": [ { "id": 42, "taskType": "READING", "name": "Đọc sách", "emoji": "📚", "hour": 16, "minute": 0, "daysOfWeek": "2,7", "focusDurationMinutes": 25, "breakDurationMinutes": 5, "enabled": true, "isCustom": true, "childProfileId": "be-na" } ],
+    "routines": [ { "id": 7, "title": "Đánh răng", "emoji": "🪥", "deadlineMinutes": 1260, "repeatDaysMask": 127, "reminderMinutesBefore": 15, "enabled": true, "linkedTimerMinutes": null, "createdAtMillis": 1000, "childProfileId": "be-na" } ],
+    "completions": [ { "routineId": 7, "occurrenceDate": "2026-12-05", "scheduledDeadlineMillis": 1000, "completedAtMillis": 900, "status": "ON_TIME" } ],
+    "sessions": [ { "id": 9, "durationSeconds": 1500, "isFocus": true, "timestampMillis": 1000, "childProfileId": "be-na", "taskId": "42", "taskTitle": "Đọc sách", "completed": true } ],
+    "dayLogs": [ { "id": "123e4567-e89b-42d3-a456-426614174000", "profile_id": "be-na", "date": "2026-12-05", "task_id": 42, "name": "Đọc sách", "category": "STUDY", "start_minute": 960, "end_minute": 985, "source": "TIMER", "created_at": 1000, "updated_at": 1000, "deleted": false, "schemaVersion": 2 } ],
+    "settings": { "focusDurationMinutes": 25, "breakDurationMinutes": 5, "dailyGoalMinutes": 60, "appTheme": "DEFAULT", "soundEnabled": true, "vibrationEnabled": true, "learningAgeBand": "5-6", "calmModeEnabled": false, "allowChildExtendFocus": true, "maxExtraFocusMinutes": 30 }
+  }
+}

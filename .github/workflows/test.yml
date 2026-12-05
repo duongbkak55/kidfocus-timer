@@ -51,6 +51,9 @@ jobs:
       - name: Run Learning Hub tests
         run: node --test "shared/learning/tests/*.test.js"
 
+      - name: Run domain contract golden tests
+        run: node --test "shared/contract/test/*.test.js" "shared/sync/test/*.test.js"
+
   functions-tests:
     name: Cloud Functions tests
     runs-on: ubuntu-latest

@@ -33,6 +33,7 @@ import {
   type Parsed,
 } from "./model";
 import "./style.css";
+import coreRules from "../../../shared/contract/rules.js";
 import { focusLog } from "./focus-result.mjs";
 import { activities, activity, onDate, duplicatePairs, focusEntity, matchesOccurrence, isFinishedEntry, occurrenceStatus } from "./activities.mjs";
 import { DayLogs, LearningLink, Profiles, Settings } from "./w2";
@@ -1670,17 +1671,15 @@ function History({ data, profileId }: { data: DataState; profileId: string }) {
     date.setDate(date.getDate() + index);
     const next = new Date(date);
     next.setDate(next.getDate() + 1);
-    return Math.floor(
+    const core = coreRules as { focusMinutes(rows: { durationSeconds?: unknown; isFocus?: unknown }[]): number };
+    return core.focusMinutes(
       sessions
         .filter(
           (row) =>
             numberValue(row.entity.timestampMillis) >= date.getTime() &&
             numberValue(row.entity.timestampMillis) < next.getTime(),
         )
-        .reduce(
-          (total, row) => total + numberValue(row.entity.durationSeconds),
-          0,
-        ) / 60,
+        .map((row) => row.entity),
     );
   });
   const max = Math.max(1, ...bars);

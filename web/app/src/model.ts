@@ -1,5 +1,6 @@
 // The reference stays Claude-owned. All v2 item writes use its coercion and conflict policy.
 import sync from "../../../shared/sync/sync-v2.js";
+import rules from "../../../shared/contract/rules.js";
 
 export type CollectionName =
   "tasks" | "routines" | "completions" | "sessions" | "profiles";
@@ -73,20 +74,15 @@ export function atMinutes(date: Date, minutes: number): number {
     minutes,
   ).getTime();
 }
+const coreRules = rules as {
+  taskOnDate(daysOfWeek: string, dateISO: string): boolean;
+  routineOnDate(repeatDaysMask: number, dateISO: string): boolean;
+};
 export function taskOnDate(task: Entity, date: Date): boolean {
-  return (
-    Boolean(task.enabled) &&
-    String(task.daysOfWeek ?? "")
-      .split(",")
-      .includes(String(date.getDay() + 1))
-  );
+  return Boolean(task.enabled) && coreRules.taskOnDate(String(task.daysOfWeek ?? ""), dateKey(date));
 }
 export function routineOnDate(routine: Entity, date: Date): boolean {
-  const iso = date.getDay() === 0 ? 7 : date.getDay();
-  return (
-    Boolean(routine.enabled) &&
-    (Number(routine.repeatDaysMask) & (1 << (iso - 1))) !== 0
-  );
+  return Boolean(routine.enabled) && coreRules.routineOnDate(Number(routine.repeatDaysMask), dateKey(date));
 }
 export function timeLabel(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

@@ -1,0 +1,31 @@
+{
+  "contract": "kidfocus-domain-core",
+  "schemaVersion": 1,
+  "entities": ["Profile", "Activity", "DailyTask", "FocusSession", "DailyLog", "Settings"],
+  "dailyGoalMinutes": { "default": 60, "min": 30, "max": 240 },
+  "notes": "Golden fixtures shared by web (shared/contract/test/contract-golden.test.js) and Android (ContractGoldenTest.kt). Dates are local calendar days; 2026-12-05 is a Saturday.",
+  "cases": [
+    { "id": "goal-default", "rule": "dailyGoal", "input": {}, "expected": 60 },
+    { "id": "goal-clamp-high", "rule": "dailyGoal", "input": { "dailyGoalMinutes": 500 }, "expected": 240 },
+    { "id": "goal-clamp-low", "rule": "dailyGoal", "input": { "dailyGoalMinutes": 5 }, "expected": 30 },
+    { "id": "goal-keep", "rule": "dailyGoal", "input": { "dailyGoalMinutes": 90 }, "expected": 90 },
+    { "id": "progress-half", "rule": "goalProgress", "input": { "minutes": 45, "goal": 90 }, "expected": 0.5 },
+    { "id": "progress-over-goal", "rule": "goalProgress", "input": { "minutes": 200, "goal": 60 }, "expected": 1 },
+    { "id": "progress-zero", "rule": "goalProgress", "input": { "minutes": 0, "goal": 60 }, "expected": 0 },
+    { "id": "focus-floor-of-sum", "rule": "focusMinutes", "input": { "sessions": [ { "durationSeconds": 3599, "isFocus": true }, { "durationSeconds": 1, "isFocus": true } ] }, "expected": 60 },
+    { "id": "focus-single-truncates", "rule": "focusMinutes", "input": { "sessions": [ { "durationSeconds": 3599, "isFocus": true } ] }, "expected": 59 },
+    { "id": "focus-skips-breaks", "rule": "focusMinutes", "input": { "sessions": [ { "durationSeconds": 6000, "isFocus": false }, { "durationSeconds": 1200, "isFocus": true } ] }, "expected": 20 },
+    { "id": "streak-today-done", "rule": "streak", "input": { "completed": [ "2026-12-03", "2026-12-04", "2026-12-05" ], "today": "2026-12-05" }, "expected": 3 },
+    { "id": "streak-starts-yesterday", "rule": "streak", "input": { "completed": [ "2026-12-01", "2026-12-03", "2026-12-04" ], "today": "2026-12-05" }, "expected": 2 },
+    { "id": "streak-none", "rule": "streak", "input": { "completed": [ "2026-12-01" ], "today": "2026-12-05" }, "expected": 0 },
+    { "id": "task-monday", "rule": "taskOnDate", "input": { "daysOfWeek": "2,7", "date": "2026-12-07" }, "expected": true },
+    { "id": "task-sunday-off", "rule": "taskOnDate", "input": { "daysOfWeek": "2,7", "date": "2026-12-06" }, "expected": false },
+    { "id": "task-saturday", "rule": "taskOnDate", "input": { "daysOfWeek": "2,7", "date": "2026-12-05" }, "expected": true },
+    { "id": "routine-mon-wed-hit", "rule": "routineOnDate", "input": { "repeatDaysMask": 5, "date": "2026-12-09" }, "expected": true },
+    { "id": "routine-tuesday-miss", "rule": "routineOnDate", "input": { "repeatDaysMask": 5, "date": "2026-12-08" }, "expected": false },
+    { "id": "routine-sunday-bit6", "rule": "routineOnDate", "input": { "repeatDaysMask": 64, "date": "2026-12-06" }, "expected": true },
+    { "id": "merge-empty-account", "rule": "guestMerge", "input": { "guest": { "updatedAtMillis": 1000, "deviceId": "guest" }, "remote": null }, "expected": "local" },
+    { "id": "merge-account-newer", "rule": "guestMerge", "input": { "guest": { "updatedAtMillis": 1000, "deviceId": "guest" }, "remote": { "updatedAtMillis": 2000, "deviceId": "web-1" } }, "expected": "remote" },
+    { "id": "merge-guest-newer", "rule": "guestMerge", "input": { "guest": { "updatedAtMillis": 3000, "deviceId": "guest" }, "remote": { "updatedAtMillis": 2000, "deviceId": "web-1" } }, "expected": "local" }
+  ]
+}
