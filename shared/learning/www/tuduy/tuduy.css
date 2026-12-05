@@ -11,6 +11,8 @@
 #tuduy .td-em{font-size:34px;line-height:1.1}
 #tuduy .td-name{font-weight:800;font-size:17px;text-align:center}
 #tuduy .td-sub{font-size:13px;opacity:.9}
+#tuduy .td-sub-btn{cursor:pointer;text-decoration:underline dotted;border-radius:6px;padding:1px 4px}
+#tuduy .td-sub-btn:focus-visible{outline:3px solid var(--accent,#ff9f43);outline-offset:2px}
 #tuduy .td-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#5a628a}
 #tuduy .td-prompt{display:flex;gap:8px;align-items:flex-start;justify-content:center;font-size:19px;font-weight:800;text-align:center;margin:8px 0 10px}
 #tuduy .td-say{border:0;background:#efe8ff;border-radius:999px;font-size:18px;padding:4px 10px;cursor:pointer;flex:none}

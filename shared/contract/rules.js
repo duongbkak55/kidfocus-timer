@@ -76,6 +76,24 @@
     return streakDays([...dates], todayISO);
   }
 
+  /* ---------- learning difficulty (R3): 3 levels Dễ/Vừa/Khó per game ---------- */
+  const DIFFICULTY_NAMES = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
+  /** Display name for a difficulty level 1..3 (Dễ/Vừa/Khó). */
+  function difficultyName(diff) {
+    return DIFFICULTY_NAMES[int(diff, 2)] || DIFFICULTY_NAMES[2];
+  }
+  /** Cycle Dễ(1) -> Vừa(2) -> Khó(3) -> Dễ(1). */
+  function nextDifficulty(diff) {
+    return (int(diff, 2) % 3) + 1;
+  }
+  /**
+   * Engine level for a chosen difficulty: Khó -> 3, otherwise 2.
+   * Level 1 is reserved for the 4-5 "Làm quen" band and must be forced by the caller.
+   */
+  function engineLevel(diff) {
+    return int(diff, 2) === 3 ? 3 : 2;
+  }
+
   /** Task on date: daysOfWeek keeps java.util.Calendar encoding "1=Sunday..7=Saturday". */
   function taskOnDate(daysOfWeek, dateISO) {
     const calDay = localDate(dateISO).getDay() + 1; // 1=Sunday..7=Saturday
@@ -95,6 +113,7 @@
   const api = {
     GOAL_DEFAULT, GOAL_MIN, GOAL_MAX,
     dailyGoalMinutes, goalProgress, focusMinutes, streakDays, streakFromCompletions,
+    difficultyName, nextDifficulty, engineLevel, DIFFICULTY_NAMES,
     taskOnDate, routineOnDate,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

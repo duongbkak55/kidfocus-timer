@@ -23,8 +23,12 @@ function filesUnder(dir, prefix = '') {
 
 test('build copies every shipped Tu Duy asset byte-for-byte within the size budget', () => {
   const originals = filesUnder(sourceAssets), copies = filesUnder(builtAssets);
-  assert.deepEqual(copies, originals);
+  // R3: the page also ships the shared contract rules and design tokens next to the game assets.
+  const sharedExtras = ['rules.js', 'tokens.css'];
+  assert.deepEqual(copies, [...originals, ...sharedExtras].sort());
   for (const file of originals) assert.equal(digest(path.join(builtAssets, file)), digest(path.join(sourceAssets, file)), file);
+  assert.equal(digest(path.join(builtAssets, 'rules.js')), digest(path.join(root, 'shared/contract/rules.js')));
+  assert.equal(digest(path.join(builtAssets, 'tokens.css')), digest(path.join(root, 'shared/design/tokens.css')));
   const bytes = filesUnder(pageDir).reduce((sum, file) => sum + fs.statSync(path.join(pageDir, file)).size, 0);
   assert(bytes <= 1_500_000, `${bytes} bytes exceeds 1.5 MB`);
   assert.equal(digest(path.join(dist, 'beta/index.html')), digest(path.join(root, 'web/beta/index.html')));

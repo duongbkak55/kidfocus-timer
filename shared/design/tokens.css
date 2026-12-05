@@ -1,0 +1,19 @@
+/* KidFocus shared design tokens (R3) — single source for the main app shell and /tu-duy/.
+ * Main app: imported from web/app/src/style.css. Learning page: copied to dist by web/build-tuduy.sh. */
+:root {
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: #202b50;
+  background: #f5f8ff;
+  --blue: #3858d6;
+  --ink: #202b50;
+  --muted: #536183;
+  --border: #dce5fb;
+  --paper: #fff;
+  --accent: #ff9f43;
+  --radius-card: 22px;
+  --radius-btn: 13px;
+}

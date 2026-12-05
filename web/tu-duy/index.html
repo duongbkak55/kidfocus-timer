@@ -15,9 +15,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tuduy/tokens.css">
 <link rel="stylesheet" href="tuduy/tuduy.css">
 <style>
-  :root{color-scheme:light;--ink:#202b50;--muted:#536183;--blue:#3858d6;--paper:#fff;--border:#dce5fb}
+  :root{color-scheme:light}
   *{box-sizing:border-box}
   body{margin:0;background:radial-gradient(circle at 15% 0%,#dfe9ff 0,transparent 44%),#f5f8ff;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
   button,a{font:inherit}
@@ -113,7 +114,16 @@
 <div id="webConfetti" aria-hidden="true"></div>
 <script>
 var ageBand = new URLSearchParams(location.search).get('band') === '4-5' ? '4-5' : '5-6';
-window.TuDuyPageOptions = { storageKey: 'tuduy.web.v1' + ((new URLSearchParams(location.search).get('profile') || '') ? '.' + new URLSearchParams(location.search).get('profile') : ''), sessionLength: 5 };
+var profileParam = new URLSearchParams(location.search).get('profile') || '';
+window.TuDuyPageOptions = { storageKey: 'tuduy.web.v1' + (profileParam ? '.' + profileParam : ''), sessionLength: 5 };
+// R3 shell integration: show which child profile is playing (shared context with the app shell).
+if (profileParam) {
+  var chip = document.createElement('span');
+  chip.className = 'app-return';
+  chip.id = 'webProfileChip';
+  chip.textContent = '🐣 ' + profileParam;
+  document.querySelector('.top-actions').prepend(chip);
+}
 </script>
 <script src="tuduy/tuduy-arithmetic.js"></script>
 <script src="tuduy/tuduy-core.js"></script>
@@ -121,6 +131,7 @@ window.TuDuyPageOptions = { storageKey: 'tuduy.web.v1' + ((new URLSearchParams(l
 <script src="tuduy/tuduy-phase2-core.js"></script>
 <script src="tuduy/tuduy-phase2b-core.js"></script>
 <script src="tuduy/tuduy-visual-layout.js"></script>
+<script src="tuduy/rules.js"></script>
 <script src="tuduy/tuduy-ui.js"></script>
 <script>
 (() => {

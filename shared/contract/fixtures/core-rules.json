@@ -26,6 +26,15 @@
     { "id": "routine-sunday-bit6", "rule": "routineOnDate", "input": { "repeatDaysMask": 64, "date": "2026-12-06" }, "expected": true },
     { "id": "merge-empty-account", "rule": "guestMerge", "input": { "guest": { "updatedAtMillis": 1000, "deviceId": "guest" }, "remote": null }, "expected": "local" },
     { "id": "merge-account-newer", "rule": "guestMerge", "input": { "guest": { "updatedAtMillis": 1000, "deviceId": "guest" }, "remote": { "updatedAtMillis": 2000, "deviceId": "web-1" } }, "expected": "remote" },
-    { "id": "merge-guest-newer", "rule": "guestMerge", "input": { "guest": { "updatedAtMillis": 3000, "deviceId": "guest" }, "remote": { "updatedAtMillis": 2000, "deviceId": "web-1" } }, "expected": "local" }
+    { "id": "merge-guest-newer", "rule": "guestMerge", "input": { "guest": { "updatedAtMillis": 3000, "deviceId": "guest" }, "remote": { "updatedAtMillis": 2000, "deviceId": "web-1" } }, "expected": "local" },
+    { "id": "diff-easy", "rule": "difficultyName", "input": { "diff": 1 }, "expected": "Dễ" },
+    { "id": "diff-medium", "rule": "difficultyName", "input": { "diff": 2 }, "expected": "Vừa" },
+    { "id": "diff-hard", "rule": "difficultyName", "input": { "diff": 3 }, "expected": "Khó" },
+    { "id": "diff-default-medium", "rule": "difficultyName", "input": {}, "expected": "Vừa" },
+    { "id": "diff-cycle-1-2", "rule": "nextDifficulty", "input": { "diff": 1 }, "expected": 2 },
+    { "id": "diff-cycle-2-3", "rule": "nextDifficulty", "input": { "diff": 2 }, "expected": 3 },
+    { "id": "diff-cycle-3-1", "rule": "nextDifficulty", "input": { "diff": 3 }, "expected": 1 },
+    { "id": "engine-medium-is-2", "rule": "engineLevel", "input": { "diff": 2 }, "expected": 2 },
+    { "id": "engine-hard-is-3", "rule": "engineLevel", "input": { "diff": 3 }, "expected": 3 }
   ]
 }

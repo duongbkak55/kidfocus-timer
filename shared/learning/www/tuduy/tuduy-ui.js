@@ -6,6 +6,12 @@
   'use strict';
   const T = window.TuDuy;
   const Layout = window.TuDuyVisualLayout;
+  // R3: shared contract rules (loaded as tuduy/rules.js on web); fallback keeps the Android bundle working.
+  const Rules = window.KidFocusRules || {
+    difficultyName: (d) => ({ 1: 'Dễ', 2: 'Vừa', 3: 'Khó' })[d] || 'Vừa',
+    nextDifficulty: (d) => (d % 3) + 1,
+    engineLevel: (d) => (d === 3 ? 3 : 2),
+  };
   const options = window.TuDuyPageOptions || {};
   const KEY = typeof options.storageKey === 'string' && options.storageKey ? options.storageKey : 'tuduy.v1';
   const SESSION_N = Number.isInteger(options.sessionLength) && options.sessionLength > 0 ? options.sessionLength : 8;
@@ -47,10 +53,17 @@
     const root = $('tuduy'); if (root && root.classList) root.classList.toggle('td-level1', isLevel1());
     $('tdQuiz').hidden = true; $('tdDone').hidden = true; $('tdChooser').hidden = false;
     const box = $('tdPick'); box.innerHTML = '';
-    const mk = (emoji, name, sub, onClick, cls) => {
+    const mk = (emoji, name, sub, onClick, cls, onSub) => {
       const b = document.createElement('button');
       b.className = 'td-pick ' + (cls || '');
       b.innerHTML = `<span class="td-em">${emoji}</span><span class="td-name">${esc(name)}</span><span class="td-sub">${esc(sub)}</span>`;
+      if (onSub) {
+        const subEl = b.querySelector('.td-sub');
+        subEl.classList.add('td-sub-btn');
+        subEl.setAttribute('role', 'button');
+        subEl.title = 'Đổi độ khó (Dễ / Vừa / Khó)';
+        subEl.onclick = (e) => { e.stopPropagation(); onSub(); };
+      }
       b.onclick = onClick; box.appendChild(b);
     };
     mk('🎲', 'Trộn các dạng', sessionLength() + ' câu', () => start('mix'), 'mix');
@@ -59,19 +72,33 @@
       if (!visible.length) continue;
       const heading = document.createElement('h3'); heading.className = 'td-shelf'; heading.textContent = title; box.appendChild(heading);
       for (const t of visible) {
-        const s = store.stats[statKey(t, isLevel1() ? 1 : 2)] || {};
-        const stars = s.seen ? '⭐'.repeat(Math.min(3, Math.floor((s.right || 0) / 4))) || '·' : 'mới';
-        mk(T.TYPE_INFO[t].emoji, T.TYPE_INFO[t].name, `${isLevel1() ? 'Làm quen' : (s.level || 2) === 3 ? 'Khó' : 'Dễ'} · ${stars}`, () => start(t));
+        const key = statKey(t, isLevel1() ? 1 : 2);
+        const s = store.stats[key] || {};
+        const stars = s.seen ? '⭐'.repeat(Math.min(3, Math.floor((s.right || 0) / 4))) || '·' : 'Mới';
+        // R3: unseen games show only "Mới"; played games show their recorded difficulty (Dễ/Vừa/Khó).
+        const sub = isLevel1() ? 'Làm quen' : (s.seen ? `${Rules.difficultyName(s.diff || 2)} · ${stars}` : 'Mới');
+        mk(T.TYPE_INFO[t].emoji, T.TYPE_INFO[t].name, sub, () => start(t), '', () => cycleDiff(t, key));
       }
     }
     if (reviewItems().length) mk('🔁', 'Làm lại câu chưa đúng', reviewItems().length + ' câu', () => start('review'), 'review');
   }
 
-  function levelFor(t) { return isLevel1() ? 1 : (store.stats[t] && store.stats[t].level) || 2; }
+  function currentDiff(t) { return isLevel1() ? 1 : ((store.stats[statKey(t, 2)] || {}).diff || 2); }
+  function levelFor(t) { return isLevel1() ? 1 : Rules.engineLevel(currentDiff(t)); }
+  function cycleDiff(t, key) {
+    if (isLevel1()) return;
+    const s = store.stats[key] || { level: 2, seen: 0, right: 0 };
+    store.stats[key] = { ...s, diff: Rules.nextDifficulty(s.diff || 2) };
+    save(store);
+    open();
+  }
+  let sessionDiff = {};
   function start(m) {
     stopAnim();
     call('sndTap');
     mode = m; idx = 0; score = 0;
+    sessionDiff = {};
+    if (m !== 'mix' && m !== 'review') sessionDiff[m] = currentDiff(m);
     if (m === 'review') items = reviewItems().slice(0, sessionLength());
     else {
       const mixed = allTypes();
@@ -430,7 +457,12 @@
     if (item.level === 1) {
       const s = store.stats[key] || { level: 1, seen: 0, right: 0 };
       store.stats[key] = { level: 1, seen: s.seen + 1, right: s.right + (firstTry ? 1 : 0) };
-    } else store.stats[key] = T.updateStat(store.stats[key], firstTry);
+    } else {
+      store.stats[key] = T.updateStat(store.stats[key], firstTry);
+      // R3: persist the difficulty the child actually played into the profile stats.
+      const playedDiff = sessionDiff[item.type];
+      if (playedDiff) store.stats[key].diff = playedDiff;
+    }
     if (!firstTry && mode !== 'review') store.review = [item].concat(store.review).slice(0, 12);
     if (firstTry && mode === 'review') store.review = store.review.filter((x) => x !== item && JSON.stringify(x) !== JSON.stringify(item));
     save(store);

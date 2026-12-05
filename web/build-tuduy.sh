@@ -20,6 +20,8 @@ cp "$repo_root/web/tu-duy/og.png" "$page_out/og.png"
 cp "$repo_root/site/privacy.html" "$page_out/privacy.html"
 cp "$repo_root/site/terms.html" "$page_out/terms.html"
 cp -R "$repo_root/shared/learning/www/tuduy" "$page_out/tuduy"
+cp "$repo_root/shared/contract/rules.js" "$page_out/tuduy/rules.js"
+cp "$repo_root/shared/design/tokens.css" "$page_out/tuduy/tokens.css"
 cp "$repo_root/web/beta/index.html" "$dist_root/beta/index.html"
 rm -rf "$dist_root/cai-app" && mkdir -p "$dist_root/cai-app" && cp "$repo_root/web/cai-app/index.html" "$dist_root/cai-app/index.html"
 

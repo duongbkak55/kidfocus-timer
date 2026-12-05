@@ -59,6 +59,18 @@ test('R3: web derives the same streak as Android from completion docs on the sam
   }
 });
 
+test('R3 difficulty: 3 levels Dễ/Vừa/Khó with cycling and engine mapping', () => {
+  for (const c of cases.filter((c) => c.rule === 'difficultyName')) {
+    assert.equal(rules.difficultyName(c.input.diff), c.expected, c.id);
+  }
+  for (const c of cases.filter((c) => c.rule === 'nextDifficulty')) {
+    assert.equal(rules.nextDifficulty(c.input.diff), c.expected, c.id);
+  }
+  for (const c of cases.filter((c) => c.rule === 'engineLevel')) {
+    assert.equal(rules.engineLevel(c.input.diff), c.expected, c.id);
+  }
+});
+
 test('taskOnDate: Calendar day encoding (1=Sunday..7=Saturday)', () => {
   for (const c of cases.filter((c) => c.rule === 'taskOnDate')) {
     assert.equal(rules.taskOnDate(c.input.daysOfWeek, c.input.date), c.expected, c.id);

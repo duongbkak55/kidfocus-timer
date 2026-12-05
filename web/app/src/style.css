@@ -1,16 +1,4 @@
-:root {
-  font:
-    16px/1.5 system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
-  color: #202b50;
-  background: #f5f8ff;
-  --blue: #3858d6;
-  --ink: #202b50;
-  --muted: #536183;
-  --border: #dce5fb;
-}
+@import url("../../../shared/design/tokens.css");
 * {
   box-sizing: border-box;
 }
