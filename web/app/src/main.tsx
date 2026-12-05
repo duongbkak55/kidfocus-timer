@@ -42,6 +42,11 @@ declare global {
   interface Window { kidfocusTrack?: (name: string) => void; }
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 type Tab =
   | "today"
   | "week"
@@ -116,6 +121,10 @@ function App() {
   const [notice, setNotice] = useState("");
   const [guestMergePrompt, setGuestMergePrompt] = useState(false);
   const [guestMerging, setGuestMerging] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [guestBannerDismissed, setGuestBannerDismissed] = useState(() => {
+    try { return localStorage.getItem("kidfocus-guest-banner-dismissed") === "yes"; } catch { return false; }
+  });
   const [selectedTask, setSelectedTask] = useState<Entity | null>(null);
   const [focusMinutes, setFocusMinutes] = useState(25);
   const [run, setRun] = useState<FocusRun | null>(null);
@@ -131,6 +140,15 @@ function App() {
   const wakeLock = useRef<WakeLockSentinel | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
 
+  // R4 PWA: register the app-shell service worker and capture the install prompt.
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/app/sw.js").catch(() => { /* offline shell unavailable */ });
+    }
+    const onInstallable = (event: Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); };
+    window.addEventListener("beforeinstallprompt", onInstallable);
+    return () => window.removeEventListener("beforeinstallprompt", onInstallable);
+  }, []);
   useEffect(() => {
     if (guestMode) return;
     let unsubscribe = () => {};
@@ -235,6 +253,12 @@ function App() {
 
   function report(error: unknown) {
     setNotice(error instanceof Error ? error.message : String(error));
+  }
+  function onInstallClick(event: Event) {
+    if (!installPrompt) return; // fall through to the /cai-app/ guide
+    event.preventDefault();
+    void installPrompt.prompt();
+    void installPrompt.userChoice.then((choice) => { if (choice.outcome === "accepted") setInstallPrompt(null); });
   }
   // R1/N4: first login with leftover guest data on this browser -> offer to merge.
   useEffect(() => {
@@ -575,7 +599,7 @@ function App() {
           <span class="brand-name">KidFocus</span>
         </div>
         <div class="header-actions">
-          <a class="install-pill" href="/cai-app/" data-umami-event="install_click"><span aria-hidden="true">📲</span> Cài app</a>
+          <a class="install-pill" href="/cai-app/" onClick={onInstallClick} data-umami-event="install_click"><span aria-hidden="true">📲</span> Cài app</a>
           <button
             aria-expanded={menuOpen}
             aria-controls="more-menu"
@@ -669,6 +693,16 @@ function App() {
             ×
           </button>
         </div>
+      )}
+      {guestMode && !guestBannerDismissed && (
+        <section class="guest-banner card" role="status" aria-label="Nhắc đăng nhập để đồng bộ">
+          <span>Đăng nhập để đồng bộ dữ liệu của bé lên tài khoản.</span>
+          <button class="primary" onClick={leaveGuest}>Đăng nhập</button>
+          <button class="text-button" onClick={() => {
+            try { localStorage.setItem("kidfocus-guest-banner-dismissed", "yes"); } catch { /* ignore */ }
+            setGuestBannerDismissed(true);
+          }}>Để sau</button>
+        </section>
       )}
       {run && tab !== "focus" && (
         <section class="active-focus card" aria-label="Phiên tập trung đang chạy">

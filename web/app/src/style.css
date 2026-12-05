@@ -794,6 +794,8 @@ h2 {
 
 .active-focus { margin: 16px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .active-focus strong { overflow-wrap: anywhere; }
+.guest-banner { margin: 16px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
+.guest-banner span { flex: 1 1 220px; }
 .focus-confirm { display: grid; gap: 16px; }
 .focus-confirm p { overflow-wrap: anywhere; }
 
