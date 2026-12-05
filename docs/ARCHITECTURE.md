@@ -24,4 +24,4 @@ See [SCHEMA_VERSIONING.md](SCHEMA_VERSIONING.md). Summary: Firestore docs carry 
 
 ## Deploy
 - **Hosting**: `firebase deploy --only hosting` (targets per `.firebaserc`).
-- **Functions**: `firebase deploy --only functions`. Note: the project currently blocks Secret Manager (billing) — legacy `defineSecret` values in `index.js` make any deploy fail until billing is enabled or those are moved to env; R4 push functions read VAPID keys from `functions/.env` (gitignored) at runtime.
+- **Functions**: `firebase deploy --only functions`. **Secrets = runtime env, không dùng Secret Manager** (project này bị billing-gate ở Secret Manager): tất cả giá trị (`OPENROUTER_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) đọc từ `process.env`, nạp từ `functions/.env` (gitignore qua pattern `functions/.env*`, không bao giờ commit giá trị thật). Giá trị thật do chủ dự án cung cấp từ GitHub Actions secrets / vault khi deploy. `defineBoolean("ENFORCE_APP_CHECK")` vẫn là param thường (`.env.kid-focus-app`).

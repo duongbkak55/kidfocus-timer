@@ -3,7 +3,7 @@ const {initializeApp} = require("firebase-admin/app");
 const {getAuth} = require("firebase-admin/auth");
 const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const {getRemoteConfig} = require("firebase-admin/remote-config");
-const {defineSecret, defineBoolean} = require("firebase-functions/params");
+const {defineBoolean} = require("firebase-functions/params");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 
 const schedule = require("./schedule");
@@ -12,8 +12,10 @@ const push = require("./push");
 initializeApp();
 
 const db = getFirestore();
-const openRouterKey = defineSecret("OPENROUTER_API_KEY");
-const revenueCatWebhookAuth = defineSecret("REVENUECAT_WEBHOOK_AUTH");
+// R5: secrets read from runtime env (functions/.env at deploy time, gitignored).
+// Secret Manager is billing-gated on this project, so no defineSecret is used anymore.
+const openRouterKey = { value: () => process.env.OPENROUTER_API_KEY || "" };
+const revenueCatWebhookAuth = { value: () => process.env.REVENUECAT_WEBHOOK_AUTH || "" };
 const enforceAppCheck = defineBoolean("ENFORCE_APP_CHECK", {default: true});
 const REGION = "asia-southeast1";
 const TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -99,7 +101,6 @@ exports.aiChat = onCall(
       minInstances: 0,
       maxInstances: 2,
       concurrency: 20,
-      secrets: [openRouterKey],
       enforceAppCheck,
     },
     async (request) => {
@@ -160,7 +161,7 @@ exports.aiChat = onCall(
 
 exports.aiSchedule = onCall(
     {region: REGION, timeoutSeconds: 90, memory: "256MiB", minInstances: 0,
-      maxInstances: 2, concurrency: 20, secrets: [openRouterKey], enforceAppCheck},
+      maxInstances: 2, concurrency: 20, enforceAppCheck},
     schedule.createScheduleHandler({loadConfig, resolveIdentity, quotaDay, reserveQuota, completeReservation, refundReservation,
       fetch: (...args) => fetch(...args), key: () => openRouterKey.value(),
       error: (code, message) => new HttpsError(code, message), log: (code) => console.error(code)}),
@@ -173,7 +174,7 @@ exports.claimEarlyAccess = onCall(
 );
 
 exports.revenueCatWebhook = onRequest(
-    {region: REGION, maxInstances: 1, secrets: [revenueCatWebhookAuth]},
+    {region: REGION, maxInstances: 1},
     async (request, response) => {
       const expected = revenueCatWebhookAuth.value();
       if (!expected || request.get("authorization") !== expected) {
