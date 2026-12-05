@@ -47,7 +47,7 @@ data class TimerSettings(
         const val DEFAULT_MAX_EXTRA_FOCUS_MINUTES = 30
         const val MIN_BREAK_MINUTES = 1
         const val MAX_BREAK_MINUTES = 30
-        const val DEFAULT_DAILY_GOAL_MINUTES = 120
+        const val DEFAULT_DAILY_GOAL_MINUTES = 60
         const val MIN_DAILY_GOAL_MINUTES = 30
         const val MAX_DAILY_GOAL_MINUTES = 240
         const val DEFAULT_LEARNING_AGE_BAND = AgeBand.DEFAULT_ID
