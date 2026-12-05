@@ -37,7 +37,6 @@ functions/.secret.local
 *.keystore
 keystore.properties
 
-# Local secrets (never commit) — R4 VAPID keys live only here / Secret Manager
-functions/.env
-.env
+# Local secrets (never commit): every .env* file at repo root and under functions/
+.env*
 functions/.env*
