@@ -34,6 +34,12 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* Permission result handled silently */ }
 
+    private val timerOpenRequest = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == ACTION_OPEN_TIMER) timerOpenRequest.value = android.os.SystemClock.elapsedRealtimeNanos()
+    }
     private val settingsViewModel: SettingsViewModel by viewModels()
 
     override fun onUserInteraction() {
@@ -43,10 +49,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == ACTION_OPEN_TIMER) timerOpenRequest.value = android.os.SystemClock.elapsedRealtimeNanos()
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
 
         setContent {
+            val openTimer by timerOpenRequest.collectAsState()
             val settings by settingsViewModel.settings.collectAsState()
             val appTheme = settings?.appTheme ?: AppTheme.OCEAN
 
@@ -57,12 +65,15 @@ class MainActivity : ComponentActivity() {
                 ) {
                     AppNavigation(
                         settingsViewModel = settingsViewModel,
+                        openTimerRequest = openTimer,
                         modifier = Modifier.safeDrawingPadding(),
                     )
                 }
             }
         }
     }
+
+    companion object { const val ACTION_OPEN_TIMER = "com.kidfocus.timer.OPEN_TIMER" }
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

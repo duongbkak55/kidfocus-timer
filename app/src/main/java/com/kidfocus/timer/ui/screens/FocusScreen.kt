@@ -77,10 +77,7 @@ fun FocusScreen(
     var confirmEarly by remember { mutableStateOf(false) }
     KeepScreenOnWhileRunning(timerState.isRunning && (settings?.keepScreenOnEnabled ?: true))
 
-    DisposableEffect(Unit) {
-        timerViewModel.bindService()
-        onDispose { timerViewModel.unbindService() }
-    }
+    LaunchedEffect(timerViewModel) { timerViewModel.bindService() }
 
     // Navigate away when session completes
     LaunchedEffect(completedSeconds) {

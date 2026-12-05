@@ -54,22 +54,17 @@ fun BreakScreen(
 ) {
     val colors = KidFocusTheme.colors
     val timerState by timerViewModel.timerState.collectAsState()
+    val breakNotNeeded by timerViewModel.breakNotNeeded.collectAsState()
     val settings by settingsViewModel.settings.collectAsState()
     KeepScreenOnWhileRunning(timerState.isRunning && (settings?.keepScreenOnEnabled ?: true))
 
-    // Bind service when screen enters composition and unbind when it leaves
-    DisposableEffect(Unit) {
-        val seconds = (settings?.breakDurationMinutes ?: 5) * 60
-        timerViewModel.startBreak(seconds)
-        timerViewModel.bindService()
-        onDispose {
-            timerViewModel.unbindService()
-        }
+    LaunchedEffect(settings?.breakDurationMinutes) {
+        settings?.let { timerViewModel.enterBreak(it.breakDurationMinutes * 60) }
     }
 
     // Detect natural completion
-    LaunchedEffect(timerState.isFinished) {
-        if (timerState.isFinished && timerState.phase.isBreak) {
+    LaunchedEffect(timerState.isFinished, breakNotNeeded) {
+        if (breakNotNeeded || timerState.isFinished && timerState.phase.isBreak) {
             onBreakComplete()
         }
     }

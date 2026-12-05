@@ -410,19 +410,24 @@ fun RoutineEditorScreen(
     routineId: Long?,
     viewModel: RoutineViewModel,
     onBack: () -> Unit,
+    activityViewModel: com.kidfocus.timer.ui.viewmodel.ActivityViewModel? = null,
 ) {
     val colors = KidFocusTheme.colors
     val context = LocalContext.current
     val routines by viewModel.allRoutines.collectAsState()
+    val busy = activityViewModel?.busy?.collectAsState()?.value ?: false
     val existing = routines.firstOrNull { it.id == routineId }
     if (routineId != null && existing == null) {
         Column(Modifier.padding(24.dp)) {
             Text(stringResource(R.string.activities_loading))
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+            TextButton(onClick = { if (!busy) onBack() }) { Text(stringResource(R.string.back)) }
         }
         return
     }
 
+    var confirmDelete by remember { mutableStateOf(false) }
+    val saveError = activityViewModel?.error?.collectAsState()?.value ?: false
+    androidx.activity.compose.BackHandler(enabled = busy) { }
     var title by rememberSaveable { mutableStateOf("") }
     var emoji by rememberSaveable { mutableStateOf("⭐") }
     var deadlineMinutes by rememberSaveable { mutableIntStateOf(20 * 60) }
@@ -658,8 +663,7 @@ fun RoutineEditorScreen(
                             deadlineMinutes = deadlineMinutes,
                             repeatDaysMask = repeatMask,
                         )
-                        viewModel.save(
-                            base.copy(
+                        val updated = base.copy(
                                 title = title.trim(),
                                 emoji = emoji.ifBlank { "⭐" },
                                 deadlineMinutes = deadlineMinutes,
@@ -668,20 +672,27 @@ fun RoutineEditorScreen(
                                 enabled = enabled,
                                 linkedTimerMinutes = timerMinutes.takeIf { timerEnabled },
                                 photoUri = photoUri,
-                            ),
-                            onSaved = onBack,
-                        )
+                            )
+                        if (activityViewModel != null) activityViewModel.saveRoutine(updated, onBack)
+                        else viewModel.save(updated, onBack)
                     }
                 },
+                enabled = !busy,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
             ) { Text(stringResource(R.string.routine_save)) }
+            if (saveError) Text(stringResource(R.string.activities_error), color = MaterialTheme.colorScheme.error)
+            if (existing != null && activityViewModel != null) OutlinedButton(onClick = { confirmDelete = true }, enabled = !busy) { Text(stringResource(R.string.schedule_delete)) }
             Spacer(Modifier.height(24.dp))
         }
     }
+    if (confirmDelete && existing != null) AlertDialog(onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(R.string.ux_delete_title)) }, text = { Text(stringResource(R.string.ux_delete_help, existing.title)) },
+        confirmButton = { TextButton(enabled = !busy, onClick = { confirmDelete = false; activityViewModel?.delete(com.kidfocus.timer.domain.activity.Activity.Routine(existing), onBack) }) { Text(stringResource(R.string.ux_delete_confirm)) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } })
 
     if (showTimePicker) {
         RoutineTimePickerDialog(

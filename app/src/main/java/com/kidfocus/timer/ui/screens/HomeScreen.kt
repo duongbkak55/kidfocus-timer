@@ -96,6 +96,7 @@ fun HomeScreen(
     onOpenProfilePicker: () -> Unit = {},
     onOpenFocusHistory: () -> Unit = {},
     activityViewModel: com.kidfocus.timer.ui.viewmodel.ActivityViewModel? = null,
+    onReturnTimer: () -> Unit = onStartFocus,
 ) {
     val colors = KidFocusTheme.colors
     val activeChildName = childProfileName(childProfile)
@@ -118,6 +119,11 @@ fun HomeScreen(
         .filter { it.enabled && todayDow in it.daysOfWeek }
         .sortedWith(compareBy({ it.hour }, { it.minute }))
     val todayRoutines by routineViewModel.todayRoutines.collectAsState()
+
+    val activityEntries = activityViewModel?.entries?.collectAsState()?.value.orEmpty()
+    val activityCompletions = activityViewModel?.completions?.collectAsState()?.value.orEmpty()
+    val currentTimer = if (activityViewModel != null) timerViewModel.timerState.collectAsState().value else com.kidfocus.timer.domain.model.TimerState.IDLE
+    fun status(item: com.kidfocus.timer.domain.activity.Activity) = com.kidfocus.timer.domain.activity.activityStatus(item, java.time.LocalDate.now(), activityEntries, activityCompletions, currentTimer)
 
     Box(
         modifier = Modifier
@@ -304,6 +310,7 @@ fun HomeScreen(
 
             HistoryEntryPoints(focusMinutes, focusCount, goalProgress, onOpenFocusHistory)
 
+            com.kidfocus.timer.ui.components.ActiveTimerCard(currentTimer, onReturnTimer)
             if (activityViewModel != null) {
                 val runningKey by timerViewModel.activeActivityKey.collectAsState()
                 val activities by activityViewModel.items.collectAsState()
@@ -323,7 +330,7 @@ fun HomeScreen(
                     chosenMinutes = FocusTimePolicy.selection(item.timer ?: 25)
                     chooseFocusTime = true
                     }
-                }, onComplete = activityViewModel::complete, onSkip = activityViewModel::skip, onUndo = activityViewModel::undo, runningKey = runningKey)
+                }, onComplete = activityViewModel::complete, onSkip = activityViewModel::skip, onUndo = activityViewModel::undo, runningKey = runningKey, timerState = currentTimer)
                 androidx.compose.material3.OutlinedButton(onClick = onOpenDailySchedule, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.daily_schedule_title))
                 }
@@ -510,12 +517,15 @@ fun HomeScreen(
                                     customFocusActivity = false
                                     chosenMinutes = FocusTimePolicy.selection(task.focusDurationMinutes)
                                 })
-                            Text("${task.emoji} ${task.name}", modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text("${task.emoji} ${task.name}")
+                                if (activityViewModel != null) Text(com.kidfocus.timer.ui.components.activityStatusLabel(status(com.kidfocus.timer.domain.activity.Activity.Task(task))))
+                            }
                         }
                     }
-                    if (todayRoutines.any { !it.isCompleted }) Text(stringResource(R.string.focus_today_routines),
+                    if (todayRoutines.isNotEmpty()) Text(stringResource(R.string.focus_today_routines),
                         style = MaterialTheme.typography.labelMedium, color = colors.primary)
-                    todayRoutines.filterNot { it.isCompleted }.forEach { todayRoutine ->
+                    todayRoutines.forEach { todayRoutine ->
                         Row(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 selectedFocusTaskId = null
@@ -536,7 +546,10 @@ fun HomeScreen(
                                         todayRoutine.routine.linkedTimerMinutes
                                             ?: settings?.focusDurationMinutes ?: TimerSettings.DEFAULT_FOCUS_MINUTES)
                                 })
-                            Text("${todayRoutine.routine.emoji} ${todayRoutine.routine.title}", modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text("${todayRoutine.routine.emoji} ${todayRoutine.routine.title}")
+                                if (activityViewModel != null) Text(com.kidfocus.timer.ui.components.activityStatusLabel(status(com.kidfocus.timer.domain.activity.Activity.Routine(todayRoutine.routine))))
+                            }
                         }
                     }
                     Row(
@@ -577,7 +590,7 @@ fun HomeScreen(
     if (chooseFocusTime) {
         val selectedTask = todayTasks.firstOrNull { it.id == selectedFocusTaskId }
         val selectedRoutine = todayRoutines.firstOrNull {
-            it.routine.id == selectedFocusRoutineId && !it.isCompleted
+            it.routine.id == selectedFocusRoutineId
         }
         AlertDialog(
             onDismissRequest = { chooseFocusTime = false },

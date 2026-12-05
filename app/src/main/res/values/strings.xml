@@ -780,4 +780,14 @@
     <string name="activities_switch_title">Chuyển sang hoạt động khác?</string>
     <string name="activities_switch_help">Phiên đang chạy sẽ được lưu là dừng sớm trước khi bắt đầu hoạt động mới.</string>
     <string name="activities_switch_confirm">Lưu phiên cũ và chuyển</string>
+    <string name="ux_pending">Chưa làm</string>
+    <string name="ux_paused">Tạm dừng</string>
+    <string name="ux_done_again">Đã xong · Có thể làm thêm lần nữa</string>
+    <string name="ux_again">Làm thêm lần nữa</string>
+    <string name="ux_timer_remaining">Còn %1$s</string>
+    <string name="ux_timer_paused">Tạm dừng · còn %1$s</string>
+    <string name="ux_delete_title">Xoá hoạt động?</string>
+    <string name="ux_delete_help">Xoá “%1$s” khỏi lịch lặp mọi tuần. Có thể Hoàn tác ngay sau khi xoá.</string>
+    <string name="ux_deleted">Đã xoá “%1$s” khỏi lịch.</string>
+    <string name="ux_delete_confirm">Xác nhận xoá</string>
 </resources>

@@ -32,7 +32,8 @@ import {
   type Parsed,
 } from "./model";
 import "./style.css";
-import { activities, activity, onDate, duplicatePairs, focusEntity, matchesOccurrence, isFinishedEntry } from "./activities.mjs";
+import { focusLog } from "./focus-result.mjs";
+import { activities, activity, onDate, duplicatePairs, focusEntity, matchesOccurrence, isFinishedEntry, occurrenceStatus } from "./activities.mjs";
 import { DayLogs, LearningLink, Profiles, Settings } from "./w2";
 
 declare global {
@@ -54,6 +55,9 @@ type FocusRun = {
   elapsedBefore: number;
   totalSeconds: number;
   paused: boolean;
+  createdAt: number;
+  logId: string;
+  endedAt?: number;
 };
 const blankTask = (profileId: string): Entity => ({
   id: reference.newId(),
@@ -119,6 +123,7 @@ function App() {
   const runRef = useRef<FocusRun | null>(null);
   const finishing = useRef(false);
   const focusSessionId = useRef<number | null>(null);
+  const focusStartWrite = useRef<Promise<void> | undefined>(undefined);
   const wakeLock = useRef<WakeLockSentinel | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
 
@@ -272,7 +277,8 @@ function App() {
     const existing = data.dayLogs.find(row => matchesOccurrence(item, row.entity, date) && row.entity.source === "SKIP");
     try {
       if (action === "undo") {
-        if (existing) await store.writeExtra("dayLogs", { ...existing.entity, id: existing.id }, true);
+        for (const row of data.dayLogs.filter(row => matchesOccurrence(item, row.entity, date) && row.entity.source === "SKIP"))
+          await store.writeExtra("dayLogs", { ...row.entity, id: row.id }, true);
       } else if (action === "done" && item.kind === "routines") {
         const now = Date.now(), deadline = atMinutes(new Date(), item.minute);
         await store.write("completions", { routineId: item.entity.id, occurrenceDate: date,
@@ -313,7 +319,8 @@ function App() {
     }
     setSelectedTask(task);
     const now = Date.now();
-    const next = { task, startedAt: now, elapsedBefore: 0, totalSeconds: minutes * 60, paused: false };
+    const next = { task, startedAt: now, createdAt: now, logId: crypto.randomUUID(), elapsedBefore: 0, totalSeconds: minutes * 60, paused: false };
+    focusStartWrite.current = store?.writeExtra("dayLogs", focusLog(next, false)).catch(report);
     runRef.current = next;
     setTick(now);
     setRun(next);
@@ -366,6 +373,7 @@ function App() {
     const elapsed =
       current.elapsedBefore +
       (current.paused ? 0 : (Date.now() - current.startedAt) / 1000);
+    const endedAt = current.endedAt ?? Date.now();
     const session: Entity = {
       id: focusSessionId.current ?? reference.newId(),
       durationSeconds: Math.min(
@@ -373,22 +381,30 @@ function App() {
         Math.max(0, Math.floor(elapsed)),
       ),
       isFocus: true,
-      timestampMillis: Date.now(),
+      timestampMillis: endedAt,
       childProfileId: stringValue(current.task.childProfileId),
       taskId: current.task.isFree ? null : stringValue(current.task.activityKind === "routines" ? `routine:${current.task.activityId}` : current.task.activityId ?? current.task.id),
       taskTitle: stringValue(current.task.name),
       completed,
     };
     // Keep a paused, retryable session until storage accepts the result.
-    const paused = { ...current, paused: true, elapsedBefore: elapsed };
+    const paused = { ...current, paused: true, elapsedBefore: elapsed, endedAt };
     runRef.current = paused;
     setRun(paused);
-    let saved = await write("sessions", session);
-    if (saved && completed && current.task.activityKind === "routines") {
-      const now = Date.now(), deadline = atMinutes(new Date(), numberValue(current.task.deadlineMinutes));
-      saved = await write("completions", { routineId: current.task.activityId, occurrenceDate: dateKey(new Date()),
-        scheduledDeadlineMillis: deadline, completedAtMillis: now, status: now <= deadline ? "ON_TIME" : "LATE" });
-    }
+    let saved = false;
+    try {
+      if (!store) throw Error("Chưa có nơi lưu dữ liệu.");
+      const log = focusLog(current, completed, endedAt);
+      const completion = completed && current.task.activityKind === "routines" ? {
+        routineId: current.task.activityId, occurrenceDate: log.date,
+        scheduledDeadlineMillis: atMinutes(new Date(current.createdAt), numberValue(current.task.deadlineMinutes)),
+        completedAtMillis: endedAt,
+        status: endedAt <= atMinutes(new Date(current.createdAt), numberValue(current.task.deadlineMinutes)) ? "ON_TIME" : "LATE",
+      } : null;
+      await focusStartWrite.current;
+      await store.finishFocusResult(session, log, completion);
+      saved = true;
+    } catch (error) { report(error); }
     setSavingFocus(false);
     finishing.current = false;
     if (!saved) {
@@ -652,7 +668,10 @@ function App() {
           />
         )}
         {tab === "week" && (
-          <Week data={data} profileId={profileId} onWrite={write} onToday={async (value) => {
+          <Week data={data} profileId={profileId} onWrite={write} onChangeActivity={async (kind, entity, deleted, completions) => {
+            if (!store) return false;
+            try { await store.changeActivity(kind, entity, deleted, completions); return true; } catch (error) { report(error); return false; }
+          }} onToday={async (value) => {
             if (value.useTimer !== false) {
               startFocus({ ...value, id: `free:${value.id}`, isFree: true });
               return true;
@@ -729,7 +748,7 @@ function App() {
                     >
                       <option value="">Chọn hoạt động</option>
                       {activities(data, profileId).filter(item => item.entity.enabled).map(item => (
-                        <option value={stringValue(focusEntity(item).id)}>{stringValue(item.entity.emoji)} {item.name}</option>
+                        <option value={stringValue(focusEntity(item).id)}>{stringValue(item.entity.emoji)} {item.name} · {occurrenceStatus(item, dateKey(new Date()), data)}</option>
                       ))}
                     </select>
                   </label>
@@ -1010,18 +1029,15 @@ function Today({ data, profileId, run, onFocus, onAction }: {
     <p class="muted">Chọn hoạt động theo nhịp của con; lịch chỉ là gợi ý.</p>
     <div class="timeline">{items.map(item => {
       const e = item.entity;
-      const completion = item.kind === "routines" && data.completions.some(row => row.entity.routineId === e.id && row.entity.occurrenceDate === key);
-      const actual = data.dayLogs.filter(row => matchesOccurrence(item, row.entity, key));
-      const done = completion || actual.some(row => isFinishedEntry(row.entity)) ||
-        data.sessions.some(row => row.entity.completed && stringValue(row.entity.taskId) === (item.kind === "routines" ? `routine:${e.id}` : stringValue(e.id)) && row.entity.childProfileId === profileId && dateKey(new Date(numberValue(row.entity.timestampMillis))) === key);
-      const skipped = !done && actual.some(row => row.entity.source === "SKIP");
+      const status = occurrenceStatus(item, key, data, run);
+      const done = status === "✓ Đã hoàn thành", skipped = status === "Bỏ qua hôm nay";
       const focus = focusEntity(item);
-      const running = run?.task.id === focus.id && run?.task.childProfileId === e.childProfileId;
+      const running = status === "Đang làm" || status === "Tạm dừng";
       return <article class="timeline-item" key={item.key}>
         <span class="when">{timeLabel(item.minute)}</span>
         <div class="task-card">
           <div class="task-heading"><span class="emoji">{stringValue(e.emoji)}</span><div><strong>{item.name}</strong>
-            <small>{done ? "✓ Đã hoàn thành" : skipped ? "Bỏ qua hôm nay" : item.timer ? `${item.timer} phút · Có đồng hồ` : "Không dùng đồng hồ"}</small>
+            <small>{status}</small><small>{item.timer ? `${item.timer} phút · Có đồng hồ` : "Không dùng đồng hồ"}</small>
           </div></div>
           <div class="actions">
             {item.timer && !skipped && <button class="primary" onClick={() => onFocus(focus)}>{running ? "Quay lại phiên tập trung" : done ? "Làm thêm lần nữa" : "Bắt đầu tập trung"}</button>}
@@ -1038,12 +1054,13 @@ function Today({ data, profileId, run, onFocus, onAction }: {
 function Week({
   data,
   profileId,
-  onWrite, onConvert, onToday,
+  onWrite, onConvert, onToday, onChangeActivity,
 }: {
   data: DataState;
   profileId: string;
   onConvert: (task: Entity, routine: Entity) => Promise<boolean>;
   onToday: (value: Entity) => Promise<boolean>;
+  onChangeActivity: (kind: "tasks" | "routines", entity: Entity, deleted: boolean, completions: Entity[]) => Promise<boolean>;
   onWrite: (name: "tasks" | "routines", entity: Entity, deleted?: boolean) => Promise<boolean>;
 }) {
   const [editTask, setEditTask] = useState<Entity | null>(null);
@@ -1051,6 +1068,8 @@ function Week({
   const [weekShift, setWeekShift] = useState(0);
   const [adjusting, setAdjusting] = useState(false);
   const [merging, setMerging] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<{ kind: "tasks" | "routines"; entity: Entity; completions: Entity[] } | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
   const start = monday(new Date());
   start.setDate(start.getDate() + weekShift * 7);
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -1090,6 +1109,11 @@ function Week({
           }}>Gộp mục trùng, giữ lịch sử</button>
         </div>)}
       </section>}
+      {deleted && <div class="card" role="status">Đã xoá “{stringValue(deleted.entity.name ?? deleted.entity.title)}” khỏi lịch.
+        <button disabled={undoBusy} onClick={async () => {
+          setUndoBusy(true);
+          try { if (await onChangeActivity(deleted.kind, deleted.entity, false, deleted.completions)) setDeleted(null); } finally { setUndoBusy(false); }
+        }}>Hoàn tác xoá</button></div>}
       <div class="week-arrows">
         <button
           onClick={() => setWeekShift((value) => value - 1)}
@@ -1156,9 +1180,10 @@ function Week({
             } else if (!await onWrite("tasks", value)) return false;
             setEditTask(null); return true;
           }}
-          onDelete={(value) => {
-            onWrite("tasks", value, true);
-            setEditTask(null);
+          onDelete={async (value) => {
+            const original = data.tasks.find(row => row.entity.id === value.id)?.entity;
+            if (!original || !await onChangeActivity("tasks", original, true, [])) return false;
+            setDeleted({ kind: "tasks", entity: original, completions: [] }); setEditTask(null); return true;
           }}
         />
       )}
@@ -1170,9 +1195,11 @@ function Week({
             if (!await onWrite("routines", value)) return false;
             setEditRoutine(null); return true;
           }}
-          onDelete={(value) => {
-            onWrite("routines", value, true);
-            setEditRoutine(null);
+          onDelete={async (value) => {
+            const original = data.routines.find(row => row.entity.id === value.id)?.entity;
+            const completions = data.completions.filter(row => row.entity.routineId === value.id).map(row => row.entity);
+            if (!original || !await onChangeActivity("routines", original, true, completions)) return false;
+            setDeleted({ kind: "routines", entity: original, completions }); setEditRoutine(null); return true;
           }}
         />
       )}
@@ -1237,15 +1264,16 @@ function TaskForm({
   value: Entity;
   onClose: () => void;
   onSave: (value: Entity) => Promise<boolean>;
-  onDelete: (value: Entity) => void;
+  onDelete: (value: Entity) => Promise<boolean>;
   onToday?: (value: Entity) => Promise<boolean>;
 }) {
-  const dialogRef = useActivityDialog(onClose);
   const [draft, setDraft] = useState({ ...value, useTimer: true, replacementId: reference.newId() } as Entity);
   const [scope, setScope] = useState("weekly");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const close = () => { if (!saving) onClose(); };
+  const dialogRef = useActivityDialog(close);
   const days = stringValue(draft.daysOfWeek)
     .split(",")
     .map(Number)
@@ -1256,7 +1284,7 @@ function TaskForm({
     numberValue(draft.hour) * 60 + numberValue(draft.minute),
   );
   return (
-    <div class="modal-backdrop" onClick={onClose}>
+    <div class="modal-backdrop" onClick={close}>
       <section
         class="modal"
         ref={dialogRef}
@@ -1267,7 +1295,7 @@ function TaskForm({
       >
         <div class="modal-top">
           <h2>Hoạt động</h2>
-          <button aria-label="Đóng" onClick={onClose}>
+          <button aria-label="Đóng" onClick={close}>
             ×
           </button>
         </div>
@@ -1393,18 +1421,20 @@ function TaskForm({
             <button class="primary" disabled={scope === "weekly" && !days.length || saving}>
               {scope === "today" ? draft.useTimer === false ? "Hoàn thành hôm nay" : "Bắt đầu hôm nay" : "Lưu hoạt động"}
             </button>
-            <button type="button" onClick={onClose}>
+            <button type="button" onClick={close}>
               Huỷ
             </button>
           </div>
         </form>
         <button
           class="text-button danger-text"
-          onClick={() =>
-            confirmDelete ? onDelete(draft) : setConfirmDelete(true)
-          }
+          disabled={saving}
+          onClick={async () => {
+            if (!confirmDelete) { setConfirmDelete(true); return; }
+            setSaving(true); try { setSaveError(!await onDelete(draft)); } finally { setSaving(false); }
+          }}
         >
-          {confirmDelete ? "Xác nhận xoá hoạt động" : "Xoá hoạt động"}
+          {confirmDelete ? `Xác nhận xoá “${stringValue(draft.name ?? draft.title)}” khỏi lịch mọi tuần` : "Xoá hoạt động"}
         </button>
       </section>
     </div>
@@ -1419,13 +1449,14 @@ function RoutineForm({
   value: Entity;
   onClose: () => void;
   onSave: (value: Entity) => Promise<boolean>;
-  onDelete: (value: Entity) => void;
+  onDelete: (value: Entity) => Promise<boolean>;
 }) {
-  const dialogRef = useActivityDialog(onClose);
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const close = () => { if (!saving) onClose(); };
+  const dialogRef = useActivityDialog(close);
   const selected = Array.from({ length: 7 }, (_, i) => i + 1).filter(
     (calendarDay) => {
       const iso = calendarDay === 1 ? 7 : calendarDay - 1;
@@ -1435,7 +1466,7 @@ function RoutineForm({
   const update = (key: string, value: unknown) =>
     setDraft((old) => ({ ...old, [key]: value }));
   return (
-    <div class="modal-backdrop" onClick={onClose}>
+    <div class="modal-backdrop" onClick={close}>
       <section
         class="modal"
         ref={dialogRef}
@@ -1446,7 +1477,7 @@ function RoutineForm({
       >
         <div class="modal-top">
           <h2>Hoạt động</h2>
-          <button aria-label="Đóng" onClick={onClose}>
+          <button aria-label="Đóng" onClick={close}>
             ×
           </button>
         </div>
@@ -1558,16 +1589,18 @@ function RoutineForm({
             <button class="primary" disabled={!selected.length || saving}>
               Lưu việc
             </button>
-            <button type="button" onClick={onClose}>
+            <button type="button" onClick={close}>
               Huỷ
             </button>
           </div>
         </form>
         <button
           class="text-button danger-text"
-          onClick={() =>
-            confirmDelete ? onDelete(draft) : setConfirmDelete(true)
-          }
+          disabled={saving}
+          onClick={async () => {
+            if (!confirmDelete) { setConfirmDelete(true); return; }
+            setSaving(true); try { setSaveError(!await onDelete(draft)); } finally { setSaving(false); }
+          }}
         >
           {confirmDelete ? "Xác nhận xoá việc" : "Xoá việc"}
         </button>

@@ -45,6 +45,10 @@ class AlarmScheduler @Inject constructor(
         }
     }
 
+    fun cancelNotification(task: ScheduledTask) {
+        context.getSystemService(android.app.NotificationManager::class.java).cancel(1000 + task.name.hashCode())
+    }
+
     fun cancelTask(task: ScheduledTask) {
         (1..7).forEach { day ->
             listOf(false, true).forEach { legacy ->
@@ -85,8 +89,8 @@ class AlarmScheduler @Inject constructor(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        // If the target is in the past or within 1 min, add 7 days
-        if (target.timeInMillis <= now.timeInMillis + 60_000) {
+        // Keep a future occurrence even when Undo restores it less than one minute away.
+        if (target.timeInMillis <= now.timeInMillis) {
             target.add(Calendar.WEEK_OF_YEAR, 1)
         }
         return target.timeInMillis

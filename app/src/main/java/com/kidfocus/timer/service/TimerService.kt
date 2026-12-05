@@ -76,12 +76,13 @@ class TimerService : Service() {
         val timerState: StateFlow<TimerState> get() = this@TimerService.timerState
 
         fun startFocus(totalSeconds: Int, taskId: Long? = null, activityName: String? = null,
-            category: com.kidfocus.timer.domain.daylog.DayLogCategory = com.kidfocus.timer.domain.daylog.DayLogCategory.OTHER) = this@TimerService.startCountdown(
+            category: com.kidfocus.timer.domain.daylog.DayLogCategory = com.kidfocus.timer.domain.daylog.DayLogCategory.OTHER,
+            activityKey: String? = null, breakSeconds: Int? = null) = this@TimerService.startCountdown(
             phase = TimerPhase.Focus,
             totalSeconds = totalSeconds,
             taskId = taskId,
             activityName = activityName,
-            activityCategory = category,
+            activityCategory = category, activityKey = activityKey, breakSeconds = breakSeconds,
         )
 
         fun startBreak(totalSeconds: Int) = this@TimerService.startCountdown(
@@ -135,7 +136,9 @@ class TimerService : Service() {
                         activityName = intent.getStringExtra(EXTRA_ACTIVITY_NAME),
                         activityCategory = intent.getStringExtra(EXTRA_ACTIVITY_CATEGORY)
                             ?.let { value -> com.kidfocus.timer.domain.daylog.DayLogCategory.entries.firstOrNull { it.name == value } }
-                            ?: com.kidfocus.timer.domain.daylog.DayLogCategory.OTHER)
+                            ?: com.kidfocus.timer.domain.daylog.DayLogCategory.OTHER,
+                        activityKey = intent.getStringExtra(EXTRA_ACTIVITY_KEY),
+                        breakSeconds = intent.getIntExtra(EXTRA_BREAK_SECONDS, -1).takeIf { it >= 0 })
                 }
             }
             ACTION_START_BREAK -> {
@@ -178,17 +181,20 @@ class TimerService : Service() {
     // ---- Timer logic ----------------------------------------------------------------------------
 
     private fun startCountdown(phase: TimerPhase, totalSeconds: Int, remainingSeconds: Int = totalSeconds, isResume: Boolean = false, taskId: Long? = null, activityName: String? = null,
-        activityCategory: com.kidfocus.timer.domain.daylog.DayLogCategory = com.kidfocus.timer.domain.daylog.DayLogCategory.OTHER) {
-        commands.trySend { beginCountdown(phase, totalSeconds, remainingSeconds, isResume, taskId, activityName, activityCategory) }
+        activityCategory: com.kidfocus.timer.domain.daylog.DayLogCategory = com.kidfocus.timer.domain.daylog.DayLogCategory.OTHER,
+        activityKey: String? = null, breakSeconds: Int? = null) {
+        commands.trySend { beginCountdown(phase, totalSeconds, remainingSeconds, isResume, taskId, activityName, activityCategory,
+            activityKey = activityKey, breakSeconds = breakSeconds) }
     }
 
     private suspend fun beginCountdown(phase: TimerPhase, totalSeconds: Int, remainingSeconds: Int, isResume: Boolean, taskId: Long?, activityName: String? = null,
         activityCategory: com.kidfocus.timer.domain.daylog.DayLogCategory = com.kidfocus.timer.domain.daylog.DayLogCategory.OTHER,
-        extendedMinutes: Int = 0) {
+        extendedMinutes: Int = 0, activityKey: String? = null, breakSeconds: Int? = null, occurrenceDate: String? = null) {
         countdownJob?.cancel()
         val generation = ++countdownGeneration
         val safeName = activityName?.trim()?.take(80)?.takeIf { it.isNotEmpty() }
-        if (!isResume) logContext = safeStartLog(taskId, phase.isFocus, safeName, activityCategory)
+        if (!isResume) logContext = safeStartLog(taskId, phase.isFocus, safeName, activityCategory, activityKey)
+        val effectiveBreak = breakSeconds ?: if (phase.isFocus) settingsDataStore.settingsFlow.first().breakDurationMinutes * 60 else null
 
         val completedSessions = _timerState.value.completedFocusSessions
 
@@ -202,6 +208,9 @@ class TimerService : Service() {
                 completedFocusSessions = completedSessions,
                 extendedMinutes = extendedMinutes,
                 activityName = if (phase.isFocus) safeName else null,
+                activityKey = activityKey,
+                breakSeconds = effectiveBreak,
+                occurrenceDate = occurrenceDate ?: java.time.LocalDate.now().toString(),
             )
         }
 
@@ -240,7 +249,7 @@ class TimerService : Service() {
             isResume = true,
             taskId = logContext.taskId,
             activityName = state.activityName,
-            extendedMinutes = state.extendedMinutes,
+            extendedMinutes = state.extendedMinutes, activityKey = state.activityKey, breakSeconds = state.breakSeconds, occurrenceDate = state.occurrenceDate,
         )
     } }
 
@@ -252,7 +261,7 @@ class TimerService : Service() {
         if (logContext.taskId != null) logContext.logId?.let { settingsDataStore.addFocusExtension(it, minutes) }
         if (next.isRunning) beginCountdown(next.phase, next.totalSeconds, next.remainingSeconds,
             isResume = true, taskId = logContext.taskId, activityName = next.activityName,
-            extendedMinutes = next.extendedMinutes)
+            extendedMinutes = next.extendedMinutes, activityKey = next.activityKey, breakSeconds = next.breakSeconds, occurrenceDate = next.occurrenceDate)
         else {
             _timerState.value = next
             updateNotification(next.remainingSeconds, next.phase)
@@ -270,7 +279,7 @@ class TimerService : Service() {
         if (context.profileId != null && elapsed > 0 && stopped.phase != TimerPhase.Idle) {
             try {
                 recordSession(elapsed, stopped.phase.isFocus, scheduledTaskId = context.taskId,
-                    profileId = context.profileId, taskTitle = context.taskTitle, completed = false)
+                    profileId = context.profileId, taskTitle = context.taskTitle, completed = false, activityId = context.sessionTaskId)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 android.util.Log.w("KidFocusTimer", "SESSION_RECORD_FAILED")
@@ -298,7 +307,7 @@ class TimerService : Service() {
         try {
             if (logContext.profileId != null) recordSession(durationSeconds, phase.isFocus,
                 scheduledTaskId = logContext.taskId, profileId = logContext.profileId,
-                taskTitle = logContext.taskTitle, completed = true)
+                taskTitle = logContext.taskTitle, completed = true, activityId = logContext.sessionTaskId)
         } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; android.util.Log.w("KidFocusTimer", "SESSION_RECORD_FAILED") }
         logContext = com.kidfocus.timer.data.daylog.TimerLogContext(null, null)
         val newCompletedCount = if (phase.isFocus) previousCompletedSessions + 1
@@ -330,8 +339,8 @@ class TimerService : Service() {
     }
 
     private suspend fun safeStartLog(taskId: Long?, record: Boolean, activityName: String?,
-        category: com.kidfocus.timer.domain.daylog.DayLogCategory): com.kidfocus.timer.data.daylog.TimerLogContext = try {
-        dayLogRecorder.start(taskId, activityName ?: getString(R.string.daylog_free_timer), record = record, freeCategory = category)
+        category: com.kidfocus.timer.domain.daylog.DayLogCategory, activityKey: String?): com.kidfocus.timer.data.daylog.TimerLogContext = try {
+        dayLogRecorder.start(taskId, activityName ?: getString(R.string.daylog_free_timer), record = record, freeCategory = category, routineId = activityKey?.takeIf { it.startsWith("routines:") }?.substringAfter(':')?.toLongOrNull())
     } catch (e: Exception) {
         if (e is kotlinx.coroutines.CancellationException) throw e
         android.util.Log.w("KidFocusTimer", "DAY_LOG_START_FAILED")
@@ -367,7 +376,10 @@ class TimerService : Service() {
         val contentIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            Intent(this, MainActivity::class.java).apply {
+                action = MainActivity.ACTION_OPEN_TIMER
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -489,6 +501,8 @@ class TimerService : Service() {
         const val EXTRA_TASK_ID = "extra_scheduled_task_id"
         const val EXTRA_ACTIVITY_NAME = "extra_activity_name"
         const val EXTRA_ACTIVITY_CATEGORY = "extra_activity_category"
+        const val EXTRA_ACTIVITY_KEY = "extra_activity_key"
+        const val EXTRA_BREAK_SECONDS = "extra_break_seconds"
         const val EXTRA_TOTAL_SECONDS = "extra_total_seconds"
         const val EXTRA_EXTEND_MINUTES = "extra_extend_minutes"
 

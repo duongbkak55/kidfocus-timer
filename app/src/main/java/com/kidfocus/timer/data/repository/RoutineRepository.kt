@@ -7,6 +7,7 @@ import com.kidfocus.timer.domain.schedule.ScheduleIds
 import com.kidfocus.timer.domain.model.RoutineStatus
 import com.kidfocus.timer.domain.model.RoutineTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -85,6 +86,10 @@ class RoutineRepository @Inject constructor(
         if (logs.activeProfileId() != routine.childProfileId) return
         if (profiles?.getById(routine.childProfileId)?.archived != false) return
         val best = routineDao.getCompletion(routine.id, occurrenceDate.toString()) ?: return
+        // A linked timer already recorded the interval; a completion tick must not duplicate it.
+        if (logs.observe(routine.childProfileId).first().any { !it.deleted && it.date == occurrenceDate &&
+                it.taskId == routine.id && it.category == com.kidfocus.timer.domain.daylog.DayLogCategory.ROUTINE &&
+                it.source == com.kidfocus.timer.domain.daylog.DayLogSource.TIMER_DONE }) return
         val id = java.util.UUID.nameUUIDFromBytes("routine:${routine.id}:$occurrenceDate".toByteArray(Charsets.UTF_8)).toString()
         if (logs.get(id) != null) return // Repeated ticks cannot recreate an edited/deleted record.
         val tick = java.time.Instant.ofEpochMilli(best.completedAtMillis).atZone(zoneId)

@@ -19,6 +19,9 @@ data class TimerState(
     val completedFocusSessions: Int = 0,
     val extendedMinutes: Int = 0,
     val activityName: String? = null,
+    val activityKey: String? = null,
+    val breakSeconds: Int? = null,
+    val occurrenceDate: String? = null,
 ) {
     /** Progress from 0.0 (start) to 1.0 (complete). */
     val progress: Float

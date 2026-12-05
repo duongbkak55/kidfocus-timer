@@ -30,6 +30,7 @@ class RecordSessionUseCase @Inject constructor(
         profileId: String? = null,
         taskTitle: String? = null,
         completed: Boolean = true,
+        activityId: String? = null,
     ) {
         if (durationSeconds <= 0) return
         val entity = SessionEntity(
@@ -39,7 +40,7 @@ class RecordSessionUseCase @Inject constructor(
             timestampMillis = timestampMillis,
             childProfileId = profileId ?: childProfileRepository?.currentProfileId() ?: "default",
             scheduledTaskId = scheduledTaskId,
-            taskId = scheduledTaskId?.toString(),
+            taskId = activityId ?: scheduledTaskId?.toString(),
             taskTitle = taskTitle?.takeIf { it.isNotBlank() },
             completed = completed,
         )

@@ -65,3 +65,25 @@ fun ScheduledTask.withoutTimerRoutine() = RoutineEntity(title = name, emoji = em
     deadlineMinutes = hour * 60 + minute,
     repeatDaysMask = daysOfWeek.fold(0) { mask, day -> mask or (1 shl ((if (day == 1) 7 else day - 1) - 1)) },
     enabled = enabled, linkedTimerMinutes = null, childProfileId = childProfileId, photoUri = photoUri)
+
+enum class ActivityStatus { PENDING, RUNNING, PAUSED, DONE, SKIPPED, RECORDED }
+
+fun activityStatus(item: Activity, date: LocalDate, entries: List<DayLogEntry>,
+    completions: List<com.kidfocus.timer.data.database.RoutineCompletionEntity>,
+    timer: com.kidfocus.timer.domain.model.TimerState = com.kidfocus.timer.domain.model.TimerState.IDLE): ActivityStatus {
+    if (timer.phase.isFocus && timer.activityKey == item.key && (timer.occurrenceDate == null || timer.occurrenceDate == date.toString())) {
+        if (timer.isPaused) return ActivityStatus.PAUSED
+        if (timer.isRunning) return ActivityStatus.RUNNING
+    }
+    val actual = entries.filter { item.matches(it, date) }
+    if (actual.any { it.source == DayLogSource.TIMER_DONE || it.source == DayLogSource.MANUAL && it.endMinute != null } ||
+        item is Activity.Routine && completions.any { it.routineId == item.id && it.occurrenceDate == date.toString() && it.status in setOf("ON_TIME", "LATE") }) return ActivityStatus.DONE
+    if (actual.any { it.source == DayLogSource.SKIP }) return ActivityStatus.SKIPPED
+    if (actual.any { it.endMinute != null }) return ActivityStatus.RECORDED
+    return ActivityStatus.PENDING
+}
+
+fun shouldRemind(item: Activity, date: LocalDate, entries: List<DayLogEntry>,
+    completions: List<com.kidfocus.timer.data.database.RoutineCompletionEntity> = emptyList()) =
+    item.enabled && com.kidfocus.timer.domain.schedule.DayCodec.toCalendar(date.dayOfWeek) in item.days &&
+        activityStatus(item, date, entries, completions) !in setOf(ActivityStatus.DONE, ActivityStatus.SKIPPED)

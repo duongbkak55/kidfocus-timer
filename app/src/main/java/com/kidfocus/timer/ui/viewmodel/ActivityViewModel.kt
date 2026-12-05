@@ -41,6 +41,56 @@ class ActivityViewModel @Inject constructor(
     private val _error = MutableStateFlow(false)
     val error = _error.asStateFlow()
 
+    data class Deleted(val activity: Activity, val completions: List<com.kidfocus.timer.data.database.RoutineCompletionEntity>)
+    private val _deleted = MutableStateFlow<Deleted?>(null)
+    val deleted = _deleted.asStateFlow()
+    fun delete(activity: Activity, onDeleted: () -> Unit = {}) = perform {
+        checkProfile(activity)
+        val snapshot = db.withTransaction {
+            when (activity) {
+                is Activity.Task -> {
+                    check(db.scheduledTaskDao().getAllForSync().firstOrNull { it.id == activity.id }?.toDomain() == activity.value)
+                    tasks.delete(activity.value)
+                    Deleted(activity, emptyList())
+                }
+                is Activity.Routine -> {
+                    check(routines.getById(activity.id) == activity.value)
+                    val completions = db.routineDao().getAllCompletionsForSync().filter { it.routineId == activity.id }
+                    routines.delete(activity.value)
+                    Deleted(activity, completions)
+                }
+            }
+        }
+        when (activity) {
+            is Activity.Task -> { taskAlarms.cancelTask(activity.value); taskAlarms.cancelNotification(activity.value) }
+            is Activity.Routine -> { routineAlarms.cancel(activity.id); notifications.cancel(activity.id) }
+        }
+        _deleted.value = snapshot
+        onDeleted()
+    }
+    fun undoDelete() = perform {
+        val snapshot = _deleted.value ?: return@perform
+        val activity = snapshot.activity
+        checkProfile(activity)
+        db.withTransaction {
+            when (activity) {
+                is Activity.Task -> {
+                    check(db.scheduledTaskDao().getAllForSync().none { it.id == activity.id })
+                    tasks.save(activity.value)
+                }
+                is Activity.Routine -> {
+                    check(routines.getById(activity.id) == null)
+                    db.routineDao().insert(activity.value)
+                    db.routineDao().insertAllCompletions(snapshot.completions)
+                }
+            }
+        }
+        when (activity) {
+            is Activity.Task -> taskAlarms.scheduleTask(activity.value)
+            is Activity.Routine -> routineAlarms.schedule(activity.value)
+        }
+        _deleted.value = null
+    }
     private fun perform(block: suspend () -> Unit) {
         if (_busy.value) return
         _busy.value = true; _error.value = false
@@ -85,10 +135,20 @@ class ActivityViewModel @Inject constructor(
                 DayLogCategory.valueOf((activity as Activity.Task).value.taskType.category.name),
             startMinute = activity.minute, source = DayLogSource.SKIP, createdAt = System.currentTimeMillis()))
         if (activity is Activity.Routine) notifications.cancel(activity.id)
+        else taskAlarms.cancelNotification((activity as Activity.Task).value)
     }
     fun undo(entry: DayLogEntry) = perform {
         check(logs.activeProfileId() == entry.profileId && entry.date == LocalDate.now() && entry.source == DayLogSource.SKIP)
-        logs.delete(entry.id, entry.profileId)
+        val related = logs.observe(entry.profileId).first().filter { !it.deleted && it.date == entry.date &&
+            it.taskId == entry.taskId && it.source == DayLogSource.SKIP && (it.category == DayLogCategory.ROUTINE) == (entry.category == DayLogCategory.ROUTINE) }
+        related.forEach { logs.delete(it.id, entry.profileId) }
+        if (entry.category == DayLogCategory.ROUTINE) {
+            routines.getById(entry.taskId!!)?.takeIf { it.enabled && it.childProfileId == entry.profileId }?.let { routine ->
+                val now = System.currentTimeMillis()
+                val deadline = com.kidfocus.timer.domain.model.RoutineTime.deadlineMillis(entry.date, routine.deadlineMinutes)
+                if (now < deadline) routineAlarms.schedule(if (deadline - routine.reminderMinutesBefore * 60_000L <= now) routine.copy(reminderMinutesBefore = 0) else routine)
+            }
+        } else tasks.getEnabledTasks().firstOrNull { it.id == entry.taskId && it.childProfileId == entry.profileId }?.let(taskAlarms::scheduleTask)
     }
     fun merge(pair: Pair<Activity.Task, Activity.Routine>) = perform {
         checkProfile(pair.first)
@@ -96,6 +156,12 @@ class ActivityViewModel @Inject constructor(
         check(duplicateActivities(current).any { it.first == pair.first && it.second == pair.second })
         routines.save(pair.second.value.copy(enabled = false))
         routineAlarms.cancel(pair.second.id); notifications.cancel(pair.second.id)
+    }
+    fun saveRoutine(routine: com.kidfocus.timer.data.database.RoutineEntity, onSaved: () -> Unit) = perform {
+        check(logs.activeProfileId() == routine.childProfileId)
+        val saved = routines.save(routine)
+        routineAlarms.schedule(saved)
+        onSaved()
     }
     fun saveTimed(task: ScheduledTask, onSaved: () -> Unit) = perform {
         val scoped = task.copy(childProfileId = if (task.id == 0L) profiles.activeProfileId.first() else task.childProfileId)

@@ -11,7 +11,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import com.kidfocus.timer.domain.activity.Activity
-import com.kidfocus.timer.domain.daylog.DayLogSource
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -31,11 +30,11 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
             try {
                 repository.getById(routineId)?.let {
                     if (!it.enabled) return@let
-                    val date = java.time.LocalDate.now()
+                    val date = runCatching { java.time.LocalDate.parse(intent.getStringExtra(RoutineAlarmScheduler.EXTRA_OCCURRENCE_DATE)) }.getOrDefault(java.time.LocalDate.now())
                     val activity = Activity.Routine(it)
-                    val skipped = dayLogs.observe(it.childProfileId).first().any { entry -> activity.matches(entry, date) && entry.source == DayLogSource.SKIP }
-                    val completed = repository.observeCompletions(date).first().any { row -> row.routineId == it.id }
-                    if (!skipped && !completed) notifications.show(it.id, it.title, it.emoji, it.deadlineMinutes, date.toString(), it.linkedTimerMinutes)
+                    val notify = com.kidfocus.timer.domain.activity.shouldRemind(activity, date,
+                        dayLogs.observe(it.childProfileId).first(), repository.observeCompletions(date).first())
+                    if (notify) notifications.show(it.id, it.title, it.emoji, it.deadlineMinutes, date.toString(), it.linkedTimerMinutes)
                     scheduler.schedule(it, System.currentTimeMillis() + 60_000L)
                 }
             } finally {
