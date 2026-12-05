@@ -44,6 +44,7 @@ import {
 } from "./model";
 import * as extraSync from "./extra-sync.mjs";
 import * as migrationLease from "./migration-lease.mjs";
+import { planGuestMerge, mergeDecision } from "./guest-merge.mjs";
 
 export type ExtraCollection = "settings" | "dayLogs" | "learning";
 
@@ -471,6 +472,48 @@ export class CloudStore {
       if (remote.exists()) throw new Error("Bé đã có tiến bộ đồng bộ; không ghi đè.");
       tx.set(item, candidate.data);
     });
+  }
+  /**
+   * R1/N4: merge browser guest data into this account on first login.
+   * Per-doc pickWinner transactions: idempotent (stable doc ids) and never
+   * overwrites a newer account doc. Returns the number of docs written.
+   */
+  async mergeGuest(records: unknown): Promise<number> {
+    const plan = planGuestMerge(records);
+    let written = 0;
+    for (const item of plan.docs) {
+      const ref = doc(this.root(), item.collection, item.id);
+      await runTransaction(this.db, async (tx) => {
+        const snapshot = await tx.get(ref);
+        const candidate = mergeDecision(
+          item.collection,
+          item.id,
+          item.data,
+          snapshot.exists() ? snapshot.data() : null,
+        );
+        if (candidate) {
+          tx.set(ref, candidate);
+          written += 1;
+        }
+      });
+    }
+    if (plan.settings) {
+      const settingsRef = doc(this.root(), "sync", "settings");
+      await runTransaction(this.db, async (tx) => {
+        const snapshot = await tx.get(settingsRef);
+        const candidate = mergeDecision(
+          "settings",
+          "settings",
+          plan.settings,
+          snapshot.exists() ? snapshot.data() : null,
+        );
+        if (candidate) {
+          tx.set(settingsRef, candidate);
+          written += 1;
+        }
+      });
+    }
+    return written;
   }
   async reimport(): Promise<void> {
     const backup = await getDoc(doc(this.root(), "backups", "current"));

@@ -11,7 +11,7 @@ const names = [...core, ...extras];
 const empty = () => Object.fromEntries(names.map((name) => [name, {}]));
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-function readRecords(storage) {
+export function readGuestRecords(storage) {
   const raw = storage.getItem(GUEST_DATA_KEY);
   if (!raw) return { fresh: true, docs: empty(), settings: null };
   let value;
@@ -40,7 +40,7 @@ export class GuestStore {
     this.storage = storage;
     this.now = now;
     this.subscriber = null;
-    const { fresh, docs, settings } = readRecords(storage);
+    const { fresh, docs, settings } = readGuestRecords(storage);
     this.records = { version: 1, docs, settings };
     if (fresh) {
       const profile = reference.toDoc("profiles", {

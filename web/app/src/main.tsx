@@ -16,7 +16,8 @@ import {
   type AppStore,
   type DataState,
 } from "./cloud";
-import { GuestStore, GUEST_DATA_KEY, GUEST_MODE_KEY } from "./guest-store.mjs";
+import { GuestStore, GUEST_DATA_KEY, GUEST_MODE_KEY, readGuestRecords } from "./guest-store.mjs";
+import { GUEST_MERGE_DONE_KEY } from "./guest-merge.mjs";
 import {
   atMinutes,
   dateKey,
@@ -112,6 +113,8 @@ function App() {
   const [tab, setTab] = useState<Tab>("today");
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [guestMergePrompt, setGuestMergePrompt] = useState(false);
+  const [guestMerging, setGuestMerging] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Entity | null>(null);
   const [focusMinutes, setFocusMinutes] = useState(25);
   const [run, setRun] = useState<FocusRun | null>(null);
@@ -231,6 +234,35 @@ function App() {
 
   function report(error: unknown) {
     setNotice(error instanceof Error ? error.message : String(error));
+  }
+  // R1/N4: first login with leftover guest data on this browser -> offer to merge.
+  useEffect(() => {
+    if (guestMode || !user || !(store instanceof CloudStore)) return;
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(GUEST_DATA_KEY);
+      if (!raw || localStorage.getItem(GUEST_MERGE_DONE_KEY) === "yes") return;
+    } catch { return; }
+    setGuestMergePrompt(true);
+  }, [guestMode, user?.uid, store]);
+  async function mergeGuestIntoAccount() {
+    if (!(store instanceof CloudStore)) return;
+    setGuestMerging(true);
+    try {
+      const records = readGuestRecords(localStorage);
+      const written = await store.mergeGuest(records);
+      localStorage.removeItem(GUEST_DATA_KEY);
+      localStorage.removeItem(GUEST_MODE_KEY);
+      localStorage.setItem(GUEST_MERGE_DONE_KEY, "yes");
+      setGuestMergePrompt(false);
+      setNotice(written > 0
+        ? `Đã gộp ${written} mục dữ liệu khách vào tài khoản.`
+        : "Tài khoản đã có dữ liệu mới hơn nên không cần gộp.");
+    } catch (error) {
+      report(error);
+    } finally {
+      setGuestMerging(false);
+    }
   }
   function enterGuest() {
     try {
@@ -644,6 +676,18 @@ function App() {
           <button class="primary" onClick={() => setTab("focus")}>Quay lại phiên tập trung</button>
         </section>
       )}
+      {guestMergePrompt && (
+        <section class="modal-backdrop">
+          <div class="modal" role="dialog" aria-modal="true" aria-label="Gộp dữ liệu khách vào tài khoản?">
+            <h2>Gộp dữ liệu khách vào tài khoản?</h2>
+            <p>Trình duyệt này đang có dữ liệu dùng thử (chế độ khách). Gộp theo hồ sơ bé vào tài khoản vừa đăng nhập — dữ liệu mới hơn trên tài khoản sẽ được giữ nguyên.</p>
+            <button class="primary" disabled={guestMerging} onClick={() => void mergeGuestIntoAccount()}>
+              {guestMerging ? "Đang gộp…" : "Gộp vào tài khoản"}
+            </button>
+            <button disabled={guestMerging} onClick={() => setGuestMergePrompt(false)}>Để sau</button>
+          </div>
+        </section>
+      )}
       {pendingFocus && (
         <section class="modal-backdrop">
           <div ref={focusDialog} class="modal focus-confirm" role="dialog" aria-modal="true" aria-label="Kết thúc phiên đang chạy?">
@@ -908,7 +952,7 @@ function Login({
         <button class="guest-entry full" onClick={onGuest}>
           {hasGuestData ? "Tiếp tục chế độ khách" : "Dùng thử không cần đăng nhập"}
         </button>
-        <p class="guest-note">Dữ liệu khách chỉ ở trình duyệt này; ai dùng chung máy cũng có thể xem. Xóa dữ liệu trình duyệt sẽ mất dữ liệu và đăng nhập không tự chuyển vào tài khoản.</p>
+        <p class="guest-note">Dữ liệu khách chỉ ở trình duyệt này; ai dùng chung máy cũng có thể xem. Xóa dữ liệu trình duyệt sẽ mất dữ liệu; khi đăng nhập, web sẽ hỏi có gộp dữ liệu khách vào tài khoản không.</p>
         {notice && (
           <p role="alert" class="error-text">
             {notice}
