@@ -9,12 +9,13 @@
 const { createHash } = require("node:crypto");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { defineSecret } = require("firebase-functions/params");
 const { getFirestore } = require("firebase-admin/firestore");
 const webpush = require("web-push");
 
-const vapidPublicKey = defineSecret("VAPID_PUBLIC_KEY");
-const vapidPrivateKey = defineSecret("VAPID_PRIVATE_KEY");
+// R5: VAPID keys come from runtime env (functions/.env at deploy time, gitignored).
+// Secret Manager needs billing on this project, so plain env is used instead.
+const vapidPublicKey = { value: () => process.env.VAPID_PUBLIC_KEY || "" };
+const vapidPrivateKey = { value: () => process.env.VAPID_PRIVATE_KEY || "" };
 
 const REGION = "asia-southeast1";
 const TIME_ZONE = "Asia/Ho_Chi_Minh";
@@ -69,7 +70,7 @@ function isoDayBit(dateISO) {
 /* ---------- callable: web app registers its push subscription ---------- */
 
 exports.registerPushSubscription = onCall(
-  { region: REGION, maxInstances: 2, secrets: [vapidPublicKey] },
+  { region: REGION, maxInstances: 2 },
   async (request) => {
     const uid = request.auth && request.auth.uid;
     if (!uid) throw new HttpsError("unauthenticated", "SIGN_IN_REQUIRED");
@@ -102,7 +103,7 @@ exports.unregisterPushSubscription = onCall(
 /* ---------- scheduled: send due routine reminders ---------- */
 
 exports.sendRoutineReminders = onSchedule(
-  { schedule: "every 15 minutes", timeZone: TIME_ZONE, region: REGION, secrets: [vapidPublicKey, vapidPrivateKey] },
+  { schedule: "every 15 minutes", timeZone: TIME_ZONE, region: REGION },
   async () => {
     const pub = vapidPublicKey.value();
     const priv = vapidPrivateKey.value();
