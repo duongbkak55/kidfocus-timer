@@ -18,7 +18,11 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
  * Returns the subscription JSON to persist, or null when unsupported/denied.
  */
 export async function subscribePush(): Promise<PushSubscriptionJSON | null> {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
+  if (
+    !("serviceWorker" in navigator) ||
+    !("PushManager" in window) ||
+    !("Notification" in window)
+  )
     return null;
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return null;
@@ -32,5 +36,8 @@ export async function subscribePush(): Promise<PushSubscriptionJSON | null> {
     }));
   const json = subscription.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return null;
-  return { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } };
+  return {
+    endpoint: json.endpoint,
+    keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+  };
 }

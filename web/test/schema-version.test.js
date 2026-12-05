@@ -35,3 +35,16 @@ test("schemaVersion=2 is pinned on web reference, Android cloud model and all do
   const learning = extraSync.toDoc("learning", { profileId: "p", stats: {}, review: [] }, ctx);
   assert.equal(learning.data.schemaVersion, 2);
 });
+
+test("R4 reminder settings keys survive parseSettings with defaults (migration-safe)", () => {
+  const parsed = sync.parseSettings({});
+  assert.equal(parsed.remindersEnabled, true);
+  assert.equal(parsed.reminderQuietStartMinute, 1200);
+  assert.equal(parsed.reminderQuietEndMinute, 420);
+  const custom = sync.parseSettings({ remindersEnabled: false, reminderQuietStartMinute: 1320, reminderQuietEndMinute: 480 });
+  assert.equal(custom.remindersEnabled, false);
+  assert.equal(custom.reminderQuietStartMinute, 1320);
+  assert.equal(custom.reminderQuietEndMinute, 480);
+  // Out-of-range quiet minutes are clamped into the day.
+  assert.equal(sync.parseSettings({ reminderQuietStartMinute: 99999 }).reminderQuietStartMinute, 1439);
+});
