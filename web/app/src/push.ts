@@ -3,7 +3,7 @@
 import type { PushSubscriptionJSON } from "./cloud";
 
 export const VAPID_PUBLIC_KEY =
-  "BO65MfmNvgLIO5Oo0JKXVmTXAY_ohEPBpvzIjf22HswBdZnRrwNl3YnwSDpvGP5furLAIfpUbbi2D8EIZRKcwEU";
+  "BDLqk6GWzQcNSv-G3LW5ulalpMo3dQQOLX3x33Vj0S_DWMGmENDJF6Zhn8dFsq2nG8JFTdtx-ySzBPdZ0Fs71tk";
 
 function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
