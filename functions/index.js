@@ -469,7 +469,7 @@ function parseIntSafe(value, fallback, min, max) {
 Object.assign(exports, {
   registerPushSubscription: push.registerPushSubscription,
   unregisterPushSubscription: push.unregisterPushSubscription,
-  sendRoutineReminders: push.sendRoutineReminders,
 });
+if (push.sendRoutineReminders) exports.sendRoutineReminders = push.sendRoutineReminders;
 
 module.exports._test = {DEFAULT_CONFIG, publicConfig, normalizeModel, parseBoolean, parseIntSafe, parseScheduleImageTiers, sanitizeMessages, usageFromData, identityFromEntitlement, dailyCredits, reserveQuota, completeReservation, refundReservation};

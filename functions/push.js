@@ -102,6 +102,9 @@ exports.unregisterPushSubscription = onCall(
 
 /* ---------- scheduled: send due routine reminders ---------- */
 
+// R5: the scheduled sender needs Cloud Scheduler, a billing-gated API on this project.
+// Register it only when explicitly enabled via env, so deploys work without billing.
+if (process.env.ENABLE_SCHEDULED_REMINDERS === "true")
 exports.sendRoutineReminders = onSchedule(
   { schedule: "every 15 minutes", timeZone: TIME_ZONE, region: REGION },
   async () => {
