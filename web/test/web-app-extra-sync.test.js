@@ -65,9 +65,11 @@ test("dayLog write matches Android snake_case, rejects invalid time, and deletio
       "created_at",
       "updated_at",
       "deleted",
+      "schemaVersion",
     ].sort(),
   );
   assert.equal(live.data.updated_at, 2000);
+  assert.equal(live.data.schemaVersion, 2);
   assert.equal(toDoc("dayLogs", { ...entry, start_minute: 1440 }, ctx), null);
   assert.equal(toDoc("dayLogs", { ...entry, date: "2026-02-30" }, ctx), null);
   assert.equal(toDoc("dayLogs", { ...entry, source: "SKIP" }, ctx), null);

@@ -1,5 +1,6 @@
 package com.kidfocus.timer.data.daylog
 
+import com.kidfocus.timer.data.cloud.SyncV2Model
 import com.kidfocus.timer.domain.daylog.*
 import java.time.LocalDate
 
@@ -7,6 +8,7 @@ fun DayLogEntry.toDayLogCloud(): Map<String, Any?> = mapOf(
     "profile_id" to profileId, "date" to date.toString(), "task_id" to taskId, "name" to name,
     "category" to category.name, "start_minute" to startMinute, "end_minute" to endMinute,
     "source" to source.name, "created_at" to createdAt, "updated_at" to updatedAt, "deleted" to deleted,
+    "schemaVersion" to SyncV2Model.SCHEMA_VERSION,
 )
 
 fun dayLogFromCloud(id: String, data: Map<String, Any?>?): DayLogEntry? = runCatching {

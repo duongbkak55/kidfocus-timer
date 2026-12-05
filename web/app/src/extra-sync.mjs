@@ -91,6 +91,7 @@ export function toDoc(kind, entity, { nowMillis, deviceId, deleted = false }) {
         created_at: e.created_at,
         updated_at: Math.max(nowMillis, e.created_at),
         deleted: Boolean(deleted),
+        schemaVersion: 2,
       },
     };
   }
@@ -151,9 +152,10 @@ export function fromDoc(kind, id, data) {
       data.updated_at < data.created_at
     )
       return null;
+    const { schemaVersion, ...entity } = valid.data;
     return {
       id,
-      entity: { ...valid.data, updated_at: data.updated_at },
+      entity: { ...entity, updated_at: data.updated_at },
       updatedAtMillis: data.updated_at,
       deviceId: "",
       deleted: data.deleted,
