@@ -26,6 +26,12 @@ const categories = [
 ];
 const str = (v: unknown) => (typeof v === "string" ? v : String(v ?? ""));
 const num = (v: unknown) => Number(v ?? 0);
+const timeOfDay = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const minutesOfDay = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+};
 const sourceLabels: Record<string, string> = { MANUAL: "Ghi tay", AI: "AI", CHILD: "Bé ghi",
   TIMER: "Đồng hồ", TIMER_DONE: "Đồng hồ", ROUTINE: "Việc hằng ngày", SKIP: "Bỏ qua" };
 const minutes = (value: string) => {
@@ -557,6 +563,38 @@ export function Settings({
             />{" "}
             Cho bé thêm giờ tập trung
           </label>
+          <label class="inline">
+            <input
+              type="checkbox"
+              checked={Boolean(draft.remindersEnabled)}
+              onChange={(event) =>
+                update("remindersEnabled", event.currentTarget.checked)
+              }
+            />{" "}
+            Nhắc việc hằng ngày bằng thông báo (web push)
+          </label>
+          <div class="form-row">
+            <label>
+              Không nhắc từ
+              <input
+                type="time"
+                value={timeOfDay(num(draft.reminderQuietStartMinute))}
+                onInput={(event) =>
+                  update("reminderQuietStartMinute", minutesOfDay(event.currentTarget.value))
+                }
+              />
+            </label>
+            <label>
+              đến
+              <input
+                type="time"
+                value={timeOfDay(num(draft.reminderQuietEndMinute))}
+                onInput={(event) =>
+                  update("reminderQuietEndMinute", minutesOfDay(event.currentTarget.value))
+                }
+              />
+            </label>
+          </div>
           <label>
             Giới hạn thêm giờ mỗi phiên
             <select

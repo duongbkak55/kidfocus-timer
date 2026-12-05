@@ -30,6 +30,7 @@ import {
   onSnapshot,
   query,
   runTransaction,
+  setDoc,
   terminate,
   clearIndexedDbPersistence,
   where,
@@ -47,6 +48,11 @@ import * as migrationLease from "./migration-lease.mjs";
 import { planGuestMerge, mergeDecision } from "./guest-merge.mjs";
 
 export type ExtraCollection = "settings" | "dayLogs" | "learning";
+
+export type PushSubscriptionJSON = {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+};
 
 export type SyncState = "Đang đồng bộ" | "Đã đồng bộ" | "Lỗi" | "Chỉ trên máy";
 export type DataState = { [K in CollectionName]: Parsed[] } & {
@@ -79,6 +85,10 @@ const collections: CollectionName[] = [
   "sessions",
 ];
 const deviceStorageKey = "kidfocus-web-device-id";
+async function hashEndpoint(endpoint: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
 function deviceId(): string {
   let value = localStorage.getItem(deviceStorageKey);
   if (!value) {
@@ -514,6 +524,19 @@ export class CloudStore {
       });
     }
     return written;
+  }
+  /** R4: persist a web-push subscription under users/{uid}/pushSubscriptions/{sha256(endpoint)}. */
+  async savePushSubscription(sub: PushSubscriptionJSON): Promise<string> {
+    const id = await hashEndpoint(sub.endpoint);
+    const ref = doc(this.root(), "pushSubscriptions", id);
+    await setDoc(ref, {
+      endpoint: sub.endpoint,
+      keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth },
+      updatedAtMillis: Date.now(),
+      deviceId: deviceId(),
+      schemaVersion: 2,
+    });
+    return id;
   }
   async reimport(): Promise<void> {
     const backup = await getDoc(doc(this.root(), "backups", "current"));

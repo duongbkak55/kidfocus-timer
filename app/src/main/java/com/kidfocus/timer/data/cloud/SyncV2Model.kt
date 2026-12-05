@@ -132,6 +132,10 @@ internal object SyncV2Model {
         put("calmModeEnabled", flag(m["calmModeEnabled"]))
         put("allowChildExtendFocus", flag(m["allowChildExtendFocus"]))
         put("maxExtraFocusMinutes", number(m["maxExtraFocusMinutes"]))
+        // R4 web push reminders (parent-controlled)
+        put("remindersEnabled", flag(m["remindersEnabled"], true))
+        put("reminderQuietStartMinute", bounded(m["reminderQuietStartMinute"], 1200, 0, 1439)) // 20:00
+        put("reminderQuietEndMinute", bounded(m["reminderQuietEndMinute"], 420, 0, 1439))     // 07:00
         if (m["scheduleAnchors"] is Map<*, *>) put("scheduleAnchors", m["scheduleAnchors"])
         if (m["schedulePlans"] is Map<*, *>) put("schedulePlans", m["schedulePlans"])
     }

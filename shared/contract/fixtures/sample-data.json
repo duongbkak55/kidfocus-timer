@@ -9,6 +9,6 @@
     "completions": [ { "routineId": 7, "occurrenceDate": "2026-12-05", "scheduledDeadlineMillis": 1000, "completedAtMillis": 900, "status": "ON_TIME" } ],
     "sessions": [ { "id": 9, "durationSeconds": 1500, "isFocus": true, "timestampMillis": 1000, "childProfileId": "be-na", "taskId": "42", "taskTitle": "Đọc sách", "completed": true } ],
     "dayLogs": [ { "id": "123e4567-e89b-42d3-a456-426614174000", "profile_id": "be-na", "date": "2026-12-05", "task_id": 42, "name": "Đọc sách", "category": "STUDY", "start_minute": 960, "end_minute": 985, "source": "TIMER", "created_at": 1000, "updated_at": 1000, "deleted": false, "schemaVersion": 2 } ],
-    "settings": { "focusDurationMinutes": 25, "breakDurationMinutes": 5, "dailyGoalMinutes": 60, "appTheme": "DEFAULT", "soundEnabled": true, "vibrationEnabled": true, "learningAgeBand": "5-6", "calmModeEnabled": false, "allowChildExtendFocus": true, "maxExtraFocusMinutes": 30 }
+    "settings": { "focusDurationMinutes": 25, "breakDurationMinutes": 5, "dailyGoalMinutes": 60, "appTheme": "DEFAULT", "soundEnabled": true, "vibrationEnabled": true, "learningAgeBand": "5-6", "calmModeEnabled": false, "allowChildExtendFocus": true, "maxExtraFocusMinutes": 30, "remindersEnabled": true, "reminderQuietStartMinute": 1200, "reminderQuietEndMinute": 420 }
   }
 }

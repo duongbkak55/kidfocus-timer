@@ -36,3 +36,7 @@ functions/.secret.local
 *.jks
 *.keystore
 keystore.properties
+
+# Local secrets (never commit) — R4 VAPID keys live only here / Secret Manager
+functions/.env
+.env

@@ -18,6 +18,7 @@ import {
 } from "./cloud";
 import { GuestStore, GUEST_DATA_KEY, GUEST_MODE_KEY, readGuestRecords } from "./guest-store.mjs";
 import { GUEST_MERGE_DONE_KEY } from "./guest-merge.mjs";
+import { subscribePush } from "./push";
 import {
   atMinutes,
   dateKey,
@@ -260,6 +261,13 @@ function App() {
     void installPrompt.prompt();
     void installPrompt.userChoice.then((choice) => { if (choice.outcome === "accepted") setInstallPrompt(null); });
   }
+  // R4 step 2: after sign-in, subscribe this browser to web push reminders (permission-gated).
+  useEffect(() => {
+    if (guestMode || !user || !(store instanceof CloudStore)) return;
+    subscribePush()
+      .then((sub) => (sub ? store.savePushSubscription(sub) : null))
+      .catch(() => { /* push unsupported or denied — reminders stay off for this browser */ });
+  }, [guestMode, user?.uid, store]);
   // R1/N4: first login with leftover guest data on this browser -> offer to merge.
   useEffect(() => {
     if (guestMode || !user || !(store instanceof CloudStore)) return;
@@ -670,10 +678,14 @@ function App() {
           {data.sync}
         </button>
       </div>
-      {guestMode && (
+      {guestMode && !guestBannerDismissed && (
         <aside class="guest-banner">
-          <span><strong>Chế độ khách.</strong> Dữ liệu chỉ ở trình duyệt này; ai dùng chung máy cũng có thể xem. Xóa dữ liệu trình duyệt sẽ mất dữ liệu khách. Đăng nhập không tự chuyển dữ liệu khách.</span>
+          <span><strong>Chế độ khách.</strong> Đăng nhập để đồng bộ dữ liệu của bé lên tài khoản.</span>
           <button onClick={requestAccountExit}>Đăng nhập</button>
+          <button class="text-button" onClick={() => {
+            try { localStorage.setItem("kidfocus-guest-banner-dismissed", "yes"); } catch { /* ignore */ }
+            setGuestBannerDismissed(true);
+          }}>Để sau</button>
         </aside>
       )}
       {data.warning && (
@@ -693,16 +705,6 @@ function App() {
             ×
           </button>
         </div>
-      )}
-      {guestMode && !guestBannerDismissed && (
-        <section class="guest-banner card" role="status" aria-label="Nhắc đăng nhập để đồng bộ">
-          <span>Đăng nhập để đồng bộ dữ liệu của bé lên tài khoản.</span>
-          <button class="primary" onClick={leaveGuest}>Đăng nhập</button>
-          <button class="text-button" onClick={() => {
-            try { localStorage.setItem("kidfocus-guest-banner-dismissed", "yes"); } catch { /* ignore */ }
-            setGuestBannerDismissed(true);
-          }}>Để sau</button>
-        </section>
       )}
       {run && tab !== "focus" && (
         <section class="active-focus card" aria-label="Phiên tập trung đang chạy">
@@ -881,7 +883,7 @@ function App() {
             </aside></div>
           </section>
         )}
-        {tab === "history" && <History data={data} profileId={profileId} />}
+        {tab === "history" && <History data={data} profileId={profileId} onDeleteSession={(entity) => write("sessions", entity, true)} />}
         {tab === "daylog" && (
           <DayLogs
             data={data}
@@ -1691,7 +1693,7 @@ function RoutineForm({
   );
 }
 
-function History({ data, profileId }: { data: DataState; profileId: string }) {
+function History({ data, profileId, onDeleteSession }: { data: DataState; profileId: string; onDeleteSession: (entity: Entity) => Promise<boolean> }) {
   const today = new Date();
   const first = monday(today);
   const end = new Date(first);
@@ -1735,11 +1737,12 @@ function History({ data, profileId }: { data: DataState; profileId: string }) {
       time: numberValue(row.entity.completedAtMillis),
       detail: row.entity.status === "ON_TIME" ? "Đúng giờ" : "Hoàn thành",
     }));
-  const entries = [
+  const entries: { key: string; title: string; time: number; detail: string; sessionEntity?: Entity }[] = [
     ...sessions.map((row) => ({
       key: `session:${row.id}`, title: stringValue(row.entity.taskTitle || "Tập trung"),
       time: numberValue(row.entity.timestampMillis),
       detail: `${Math.floor(numberValue(row.entity.durationSeconds) / 60)} phút · ${row.entity.completed ? "Hoàn thành" : "Dừng sớm"}`,
+      sessionEntity: row.entity as Entity,
     })),
     ...completed,
     ...data.dayLogs.filter(row => !row.deleted && row.entity.profile_id === profileId && row.entity.source === "MANUAL" && row.entity.category !== "ROUTINE" && row.entity.end_minute != null).map(row => ({
@@ -1799,6 +1802,13 @@ function History({ data, profileId }: { data: DataState; profileId: string }) {
                   {entry.detail}
                 </small>
               </div>
+              {entry.key.startsWith("session:") && entry.sessionEntity && (
+                <button
+                  class="text-button danger-text"
+                  aria-label={`Xoá mục ${entry.title}`}
+                  onClick={() => { if (confirm(`Xoá “${entry.title}” khỏi nhật ký?`)) void onDeleteSession(entry.sessionEntity!); }}
+                >✕</button>
+              )}
             </article>
           ))}
         </div>

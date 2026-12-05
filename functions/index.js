@@ -7,6 +7,7 @@ const {defineSecret, defineBoolean} = require("firebase-functions/params");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 
 const schedule = require("./schedule");
+const push = require("./push");
 
 initializeApp();
 
@@ -462,5 +463,12 @@ function parseIntSafe(value, fallback, min, max) {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback;
 }
+
+// R4: re-export web push functions (registerPushSubscription, sendRoutineReminders, ...)
+Object.assign(exports, {
+  registerPushSubscription: push.registerPushSubscription,
+  unregisterPushSubscription: push.unregisterPushSubscription,
+  sendRoutineReminders: push.sendRoutineReminders,
+});
 
 module.exports._test = {DEFAULT_CONFIG, publicConfig, normalizeModel, parseBoolean, parseIntSafe, parseScheduleImageTiers, sanitizeMessages, usageFromData, identityFromEntitlement, dailyCredits, reserveQuota, completeReservation, refundReservation};

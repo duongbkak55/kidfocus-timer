@@ -197,6 +197,10 @@
       learningAgeBand: AGE_BANDS.includes(m.learningAgeBand) ? m.learningAgeBand : DEFAULT_AGE_BAND,
       calmModeEnabled: bool(m.calmModeEnabled, false), allowChildExtendFocus: bool(m.allowChildExtendFocus, false),
       maxExtraFocusMinutes: int(m.maxExtraFocusMinutes, 0),
+      // R4 web push reminders (parent-controlled)
+      remindersEnabled: bool(m.remindersEnabled, true),
+      reminderQuietStartMinute: clamp(int(m.reminderQuietStartMinute, 1200), 0, 1439), // 20:00
+      reminderQuietEndMinute: clamp(int(m.reminderQuietEndMinute, 420), 0, 1439),    // 07:00
     };
     // Opaque to the web: kept verbatim so the app's ScheduleJson/SchedulePlanJson stay the source of truth.
     if (isObj(m.scheduleAnchors)) out.scheduleAnchors = m.scheduleAnchors;
