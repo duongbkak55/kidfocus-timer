@@ -63,6 +63,19 @@
     return streak;
   }
 
+  /**
+   * Streak from completion docs (web/cloud shape): rows like { deleted, entity: { occurrenceDate } }.
+   * Distinct completed dates feed streakDays — same derivation as Android RoutineInsights.
+   */
+  function streakFromCompletions(completions, todayISO) {
+    const dates = new Set();
+    for (const row of completions || []) {
+      if (row && !row.deleted && row.entity && row.entity.occurrenceDate)
+        dates.add(String(row.entity.occurrenceDate));
+    }
+    return streakDays([...dates], todayISO);
+  }
+
   /** Task on date: daysOfWeek keeps java.util.Calendar encoding "1=Sunday..7=Saturday". */
   function taskOnDate(daysOfWeek, dateISO) {
     const calDay = localDate(dateISO).getDay() + 1; // 1=Sunday..7=Saturday
@@ -81,7 +94,8 @@
 
   const api = {
     GOAL_DEFAULT, GOAL_MIN, GOAL_MAX,
-    dailyGoalMinutes, goalProgress, focusMinutes, streakDays, taskOnDate, routineOnDate,
+    dailyGoalMinutes, goalProgress, focusMinutes, streakDays, streakFromCompletions,
+    taskOnDate, routineOnDate,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KidFocusRules = api;

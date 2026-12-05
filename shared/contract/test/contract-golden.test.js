@@ -45,6 +45,20 @@ test('streak: consecutive completed days ending today or yesterday', () => {
   }
 });
 
+test('R3: web derives the same streak as Android from completion docs on the same fixture', () => {
+  // Same derivation the Today screen uses (streakFromCompletions over data.completions).
+  for (const c of cases.filter((c) => c.rule === 'streak')) {
+    const completionRows = c.input.completed.map((date) => ({
+      deleted: false,
+      entity: { routineId: 1, occurrenceDate: date, status: 'ON_TIME' },
+    }));
+    // A deleted tombstone and a duplicate routine must not change the streak.
+    completionRows.push({ deleted: true, entity: { routineId: 2, occurrenceDate: c.input.today, status: 'ON_TIME' } });
+    completionRows.push({ deleted: false, entity: { routineId: 2, occurrenceDate: c.input.completed[0], status: 'LATE' } });
+    assert.equal(rules.streakFromCompletions(completionRows, c.input.today), c.expected, c.id);
+  }
+});
+
 test('taskOnDate: Calendar day encoding (1=Sunday..7=Saturday)', () => {
   for (const c of cases.filter((c) => c.rule === 'taskOnDate')) {
     assert.equal(rules.taskOnDate(c.input.daysOfWeek, c.input.date), c.expected, c.id);

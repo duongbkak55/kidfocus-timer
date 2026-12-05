@@ -1063,6 +1063,8 @@ function Today({ data, profileId, run, onFocus, onAction }: {
 }) {
   const today = new Date(), key = dateKey(today);
   const items = activities(data, profileId).filter(item => onDate(item, today));
+  const core = coreRules as { streakFromCompletions(rows: unknown[], todayISO: string): number };
+  const streak = core.streakFromCompletions(data.completions, key);
   const [busy, setBusy] = useState<string | null>(null);
   async function act(item: ReturnType<typeof activity>, action: "done" | "skip" | "undo") {
     if (busy) return;
@@ -1072,6 +1074,7 @@ function Today({ data, profileId, run, onFocus, onAction }: {
     <div class="eyebrow">HÔM NAY · {labelDate(today).toLocaleUpperCase("vi-VN")}</div>
     <h1>Việc của con hôm nay</h1>
     <p class="muted">Chọn hoạt động theo nhịp của con; lịch chỉ là gợi ý.</p>
+    <p class="muted" data-testid="today-streak">Chuỗi {streak} ngày</p>
     <div class="timeline">{items.map(item => {
       const e = item.entity;
       const status = occurrenceStatus(item, key, data, run);
