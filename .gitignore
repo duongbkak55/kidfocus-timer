@@ -40,3 +40,7 @@ keystore.properties
 # Local secrets (never commit): every .env* file at repo root and under functions/
 .env*
 functions/.env*
+
+# firebase emulator logs
+*-debug.log
+firestore-debug.log
