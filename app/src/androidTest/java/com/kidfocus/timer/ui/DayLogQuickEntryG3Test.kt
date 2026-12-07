@@ -107,7 +107,11 @@ class DayLogQuickEntryG3Test {
             }
             val factory = object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T = QuickDayLogViewModel(logger, repository,
-                    com.kidfocus.timer.data.cloud.FirebaseAccountRepository(activity.applicationContext)) as T
+                    com.kidfocus.timer.data.cloud.FirebaseAccountRepository(
+                        activity.applicationContext,
+                        BackendConfig(activity.applicationContext),
+                        dagger.Lazy { throw UnsupportedOperationException("OCI REST không dùng trong test này") },
+                    )) as T
             }
             quick = ViewModelProvider(activity, factory)["w5b-offline-log", QuickDayLogViewModel::class.java]
             dayLogs.selectDate(today)
