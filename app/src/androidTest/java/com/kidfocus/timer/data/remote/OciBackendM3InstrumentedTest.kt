@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +86,54 @@ class OciBackendM3InstrumentedTest {
         val withAppCheck = post(base, "aiChat", idToken, appCheckToken, mapOf("messages" to listOf(mapOf("role" to "user", "content" to "1+1=?")), "requestId" to "instr-appcheck-${System.currentTimeMillis()}", "modelId" to "openrouter/free"))
         assertNotEquals("App Check token thật của client phải được chấp nhận (không 401)", 401, withAppCheck.first)
         assertEquals(200, withAppCheck.first)
+    }
+
+
+    @Test
+    fun ociScheduleAndClaimEarlyAccessLive() = runBlocking {
+        val base = BuildConfig.OCI_API_BASE_URL
+        assumeTrue("OCI_API_BASE_URL chưa cấu hình", base.isNotBlank())
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val app = FirebaseApp.getApps(context).first { it.name == "KidFocusCloud" }
+        FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(
+            com.kidfocus.timer.data.cloud.BuildAppCheckProvider.factory(),
+        )
+        val auth = FirebaseAuth.getInstance(app)
+        val user = auth.signInWithEmailAndPassword("m3-instr@kidfocus.local", "M3test123456").await().user!!
+        val idToken = user.getIdToken(true).await().token
+        val appCheck = FirebaseAppCheck.getInstance(app).getAppCheckToken(true).await().token
+
+        // claimEarlyAccess (App Check gate)
+        val claim = post(base, "claimEarlyAccess", idToken, appCheck, emptyMap())
+        assertTrue("claimEarlyAccess phải 200 (hoặc 412 nếu đã claim/đóng — không được 401/403)", claim.first == 200 || claim.first == 412)
+
+        // aiSchedule parse text (App Check gate, gọi OpenRouter thật)
+        val sched = post(base, "aiSchedule", idToken, appCheck, mapOf(
+            "requestId" to "m5-sched-${System.currentTimeMillis()}",
+            "text" to "Thứ 2 học toán lúc 19:00 trong 60 phút",
+            "ageBand" to "4-5",
+            "today" to "2026-12-07",
+            "locale" to "vi",
+            "current" to emptyList<Map<String, Any>>(),
+        ))
+        assertEquals("aiSchedule phải 200 với tài khoản test", 200, sched.first)
+        assertTrue(JSONObject(sched.second).getJSONObject("result").has("draft"))
+    }
+
+    @Test
+    fun ociDeleteAccountThrowawayOnly() = runBlocking {
+        val base = BuildConfig.OCI_API_BASE_URL
+        assumeTrue("OCI_API_BASE_URL chưa cấu hình", base.isNotBlank())
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val app = FirebaseApp.getApps(context).first { it.name == "KidFocusCloud" }
+        val auth = FirebaseAuth.getInstance(app)
+        // tài khoản dùng-một-lần: chỉ xóa đúng tài khoản này
+        val email = "m5-throwaway-${System.currentTimeMillis()}@kidfocus.local"
+        val user = auth.createUserWithEmailAndPassword(email, "M5throw123456").await().user!!
+        val idToken = user.getIdToken(true).await().token
+        val del = post(base, "deleteAccount", idToken, null, emptyMap())
+        assertEquals("deleteAccount phải 200 trên tài khoản throwaway", 200, del.first)
+        assertEquals(true, JSONObject(del.second).getJSONObject("result").getBoolean("deleted"))
     }
 
     private suspend fun post(base: String, name: String, idToken: String?, appCheck: String?, data: Map<String, Any?>): Pair<Int, String> {
