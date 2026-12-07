@@ -1,0 +1,10 @@
+[Unit]
+Description=Run kidfocus-reminders every 15 minutes (same cadence as old Cloud Scheduler "every 15 minutes", Asia/Ho_Chi_Minh — :0/15 aligns in both UTC and ICT)
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=kidfocus-reminders.service
+
+[Install]
+WantedBy=timers.target

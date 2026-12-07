@@ -1,0 +1,5 @@
+**/node_modules
+.git
+functions/.env*
+oci-server/.env*
+oci-server/secrets.env

@@ -1,0 +1,8 @@
+[Unit]
+Description=KidFocus routine reminders sweep (POST /internal/sendRoutineReminders on kidfocus-api)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl -sS -m 120 -X POST -H "Content-Type: application/json" -d "{}" http://127.0.0.1:8080/internal/sendRoutineReminders

@@ -1,0 +1,17 @@
+# NOTE: trên server OCI, file này được copy về build root (thư mục chứa oci-server/ và functions/),
+# rồi chạy: docker compose up -d --build
+services:
+  kidfocus-api:
+    build:
+      context: .
+      dockerfile: oci-server/Dockerfile
+    image: kidfocus-api:latest
+    container_name: kidfocus-api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file:
+      - .env
+      - secrets.env
+    volumes:
+      - ./service-account.json:/home/ubuntu/kidfocus-api/service-account.json:ro

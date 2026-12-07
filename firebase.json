@@ -55,5 +55,22 @@
   ],
   "firestore": {
     "rules": "firestore.rules"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "hub": {
+      "port": 4400
+    },
+    "ui": {
+      "enabled": false
+    }
   }
 }
