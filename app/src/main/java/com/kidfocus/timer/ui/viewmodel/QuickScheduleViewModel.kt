@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.kidfocus.timer.data.cloud.FirebaseAccountRepository
 import com.kidfocus.timer.data.remote.AiAuthError
+import com.kidfocus.timer.data.remote.OciRestException
 import com.kidfocus.timer.data.remote.AiErrorMapper
 import com.kidfocus.timer.data.database.ChildProfileEntity
 import com.kidfocus.timer.data.remote.AiUsage
@@ -163,7 +164,7 @@ class QuickScheduleViewModel @Inject constructor(
             } catch (error: Exception) {
                 val authError = AiErrorMapper.auth(error, account.account.value.isSignedIn)
                 val kind = when {
-                    error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> QuickScheduleError.QUOTA
+                    (error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) || (error is OciRestException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) -> QuickScheduleError.QUOTA
                     authError == AiAuthError.SIGN_IN -> QuickScheduleError.SIGN_IN
                     authError == AiAuthError.APP_VERIFY -> QuickScheduleError.APP_VERIFY
                     error.message?.contains("IMAGE_TIER_REQUIRED") == true -> QuickScheduleError.IMAGE_TIER

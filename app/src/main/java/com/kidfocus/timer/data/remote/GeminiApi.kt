@@ -57,6 +57,8 @@ data class AiReply(val text: String, val usage: AiUsage)
 class GeminiApi @Inject constructor(
     @ApplicationContext context: Context,
     private val accountRepository: FirebaseAccountRepository,
+    private val backendConfig: BackendConfig,
+    private val ociRest: OciRestClient,
 ) {
     private val guestId = context.getSharedPreferences("ai_access", Context.MODE_PRIVATE).let { prefs ->
         prefs.getString("guest_id", null) ?: UUID.randomUUID().toString().also {
@@ -65,10 +67,14 @@ class GeminiApi @Inject constructor(
     }
 
     suspend fun getConfig(): Result<AiConfig> = runCatching {
-        val result = functions().getHttpsCallable("getAiConfig")
-            .call(mapOf("guestId" to guestId))
-            .await()
-            .data.asStringMap()
+        val result: Map<String, Any?> = if (backendConfig.useOciRest()) {
+            ociRest.call("getAiConfig", mapOf("guestId" to guestId))
+        } else {
+            functions().getHttpsCallable("getAiConfig")
+                .call(mapOf("guestId" to guestId))
+                .await()
+                .data.asStringMap()
+        }
         result.toAiConfig()
     }
 
@@ -79,17 +85,20 @@ class GeminiApi @Inject constructor(
                 "content" to it.content.take(1_500),
             )
         }
-        val result = functions().getHttpsCallable("aiChat")
-            .call(
-                mapOf(
-                    "guestId" to guestId,
-                    "requestId" to UUID.randomUUID().toString(),
-                    "modelId" to modelId,
-                    "messages" to safeHistory,
-                )
-            )
-            .await()
-            .data.asStringMap()
+        val payload = mapOf(
+            "guestId" to guestId,
+            "requestId" to UUID.randomUUID().toString(),
+            "modelId" to modelId,
+            "messages" to safeHistory,
+        )
+        val result: Map<String, Any?> = if (backendConfig.useOciRest()) {
+            ociRest.call("aiChat", payload)
+        } else {
+            functions().getHttpsCallable("aiChat")
+                .call(payload)
+                .await()
+                .data.asStringMap()
+        }
         AiReply(
             text = result["text"] as? String ?: error("EMPTY_AI_RESPONSE"),
             usage = result["usage"].asStringMap().toAiUsage(),

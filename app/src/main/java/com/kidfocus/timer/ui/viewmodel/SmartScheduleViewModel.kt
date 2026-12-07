@@ -11,6 +11,7 @@ import com.kidfocus.timer.data.schedule.RoomScheduleStore
 import com.kidfocus.timer.data.schedule.ScheduleAnchorsRepository
 import com.kidfocus.timer.data.schedule.SchedulePlansRepository
 import com.kidfocus.timer.data.remote.ScheduleAdviser
+import com.kidfocus.timer.data.remote.OciRestException
 import com.kidfocus.timer.data.remote.AiUsage
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.kidfocus.timer.data.cloud.FirebaseAccountRepository
@@ -154,8 +155,8 @@ class SmartScheduleViewModel @Inject constructor(
                     _advice.value = _advice.value.copy(error = when {
                         authError == AiAuthError.SIGN_IN -> AdviceError.SIGN_IN
                         authError == AiAuthError.APP_VERIFY -> AdviceError.APP_VERIFY
-                        error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> AdviceError.QUOTA
-                        error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.FAILED_PRECONDITION -> AdviceError.DISABLED
+                        (error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) || (error is OciRestException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) -> AdviceError.QUOTA
+                        (error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.FAILED_PRECONDITION) || (error is OciRestException && error.code == FirebaseFunctionsException.Code.FAILED_PRECONDITION) -> AdviceError.DISABLED
                         else -> AdviceError.NETWORK
                     })
                 }

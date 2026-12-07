@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kidfocus.timer.data.repository.DayLogRepository
 import com.kidfocus.timer.data.remote.*
+import com.kidfocus.timer.data.remote.OciRestException
 import com.kidfocus.timer.domain.daylog.*
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.kidfocus.timer.data.cloud.FirebaseAccountRepository
@@ -62,7 +63,7 @@ class QuickDayLogViewModel @Inject constructor(private val logger: ScheduleLogge
                     _state.value = _state.value.copy(error = when {
                         authError == AiAuthError.SIGN_IN -> LogError.SIGN_IN
                         authError == AiAuthError.APP_VERIFY -> LogError.APP_VERIFY
-                        e is FirebaseFunctionsException && e.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> LogError.QUOTA
+                        (e is FirebaseFunctionsException && e.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) || (e is OciRestException && e.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) -> LogError.QUOTA
                         e is FirebaseFunctionsException && e.code == FirebaseFunctionsException.Code.FAILED_PRECONDITION -> LogError.DISABLED
                         else -> LogError.NETWORK
                     })

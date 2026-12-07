@@ -9,7 +9,7 @@ enum class AiAuthError { SIGN_IN, APP_VERIFY }
 object AiErrorMapper {
     fun auth(error: Throwable, isSignedIn: Boolean): AiAuthError? {
         if (error is AiAppVerificationException) return if (isSignedIn) AiAuthError.APP_VERIFY else AiAuthError.SIGN_IN
-        val callable = error as? FirebaseFunctionsException ?: return null
+        val callable = error as? FirebaseFunctionsException ?: return handleRest(error, isSignedIn)
         if (callable.code != FirebaseFunctionsException.Code.UNAUTHENTICATED) return null
         return if (!isSignedIn || callable.message?.contains("SIGN_IN_REQUIRED") == true) AiAuthError.SIGN_IN
             else AiAuthError.APP_VERIFY
@@ -17,6 +17,13 @@ object AiErrorMapper {
 }
 
 class AiAppVerificationException(cause: Throwable) : Exception("APP_VERIFY", cause)
+
+private fun handleRest(error: Throwable, isSignedIn: Boolean): AiAuthError? {
+    val rest = error as? OciRestException ?: return null
+    if (rest.code != FirebaseFunctionsException.Code.UNAUTHENTICATED) return null
+    return if (!isSignedIn || rest.message?.contains("SIGN_IN_REQUIRED") == true) AiAuthError.SIGN_IN
+        else AiAuthError.APP_VERIFY
+}
 
 /** The same immutable payload, including requestId, is sent on both attempts. */
 internal suspend fun <T> retryAiCall(

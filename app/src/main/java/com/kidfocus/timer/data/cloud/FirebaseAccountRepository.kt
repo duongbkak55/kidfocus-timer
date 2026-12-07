@@ -39,6 +39,8 @@ data class CloudAccount(
 @Singleton
 class FirebaseAccountRepository @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val backendConfig: com.kidfocus.timer.data.remote.BackendConfig,
+    private val ociRest: dagger.Lazy<com.kidfocus.timer.data.remote.OciRestClient>,
 ) {
     private val configured = listOf(
         BuildConfig.FIREBASE_API_KEY,
@@ -104,6 +106,10 @@ class FirebaseAccountRepository @Inject constructor(
         FirebaseAppCheck.getInstance(app).getAppCheckToken(true).await()
     }
 
+    /** ID token cho REST backend (M3); null khi chưa đăng nhập (guest). */
+    suspend fun currentIdToken(): String? =
+        auth?.currentUser?.getIdToken(false)?.await()?.token
+
     suspend fun signIn(email: String, password: String) {
         requireConfigured()
         auth!!.signInWithEmailAndPassword(email.trim(), password).await()
@@ -153,10 +159,14 @@ class FirebaseAccountRepository @Inject constructor(
     suspend fun deleteAccount() {
         requireConfigured()
         check(auth?.currentUser != null) { "Hãy đăng nhập trước" }
-        FirebaseFunctions.getInstance(auth!!.app, "asia-southeast1")
-            .getHttpsCallable("deleteAccount")
-            .call()
-            .await()
+        if (backendConfig.useOciRest()) {
+            ociRest.get().call("deleteAccount")
+        } else {
+            FirebaseFunctions.getInstance(auth!!.app, "asia-southeast1")
+                .getHttpsCallable("deleteAccount")
+                .call()
+                .await()
+        }
         auth?.signOut()
         runCatching {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())

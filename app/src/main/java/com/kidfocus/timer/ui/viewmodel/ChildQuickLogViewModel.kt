@@ -9,6 +9,7 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import com.kidfocus.timer.data.cloud.FirebaseAccountRepository
 import com.kidfocus.timer.data.datastore.SettingsDataStore
 import com.kidfocus.timer.data.remote.AiConfig
+import com.kidfocus.timer.data.remote.OciRestException
 import com.kidfocus.timer.data.remote.AiAppVerificationException
 import com.kidfocus.timer.data.remote.ScheduleLogger
 import com.kidfocus.timer.data.repository.ChildProfileRepository
@@ -131,8 +132,8 @@ class ChildQuickLogViewModel @Inject constructor(
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 _state.value = _state.value.copy(error = when {
-                    error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> ChildLogError.QUOTA
-                    error is FirebaseFunctionsException || error is AiAppVerificationException -> ChildLogError.UNAVAILABLE
+                    (error is FirebaseFunctionsException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) || (error is OciRestException && error.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) -> ChildLogError.QUOTA
+                    error is FirebaseFunctionsException || error is OciRestException || error is AiAppVerificationException -> ChildLogError.UNAVAILABLE
                     else -> ChildLogError.NETWORK
                 })
             } finally { _state.value = _state.value.copy(busy = false) }

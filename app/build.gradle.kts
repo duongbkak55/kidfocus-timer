@@ -144,6 +144,10 @@ android {
         buildConfigField("String", "FIREBASE_API_KEY", "\"${configValue("FIREBASE_API_KEY")}\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${configValue("FIREBASE_PROJECT_ID")}\"")
         buildConfigField("String", "FIREBASE_WEB_CLIENT_ID", "\"${configValue("FIREBASE_WEB_CLIENT_ID")}\"")
+        // M3: OCI REST backend (kidfocus-api). Production mặc định TẮT (Firebase callable);
+        // APK test của M3 build với OCI_API_BASE_URL + OCI_BACKEND_DEFAULT=true.
+        buildConfigField("String", "OCI_API_BASE_URL", "\"${configValue("OCI_API_BASE_URL")}\"")
+        buildConfigField("boolean", "OCI_BACKEND_DEFAULT", "${configValue("OCI_BACKEND_DEFAULT") == "true"}")
     }
 
     packaging {

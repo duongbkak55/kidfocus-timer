@@ -38,7 +38,11 @@ data class ScheduleAdviseReply(val advice: ScheduleAdvice, val usage: AiUsage)
 data class ScheduleParseReply(val draft: ScheduleDraft, val usage: AiUsage)
 
 @Singleton
-class ScheduleAiApi @Inject constructor(private val account: FirebaseAccountRepository) : ScheduleParser, ScheduleAdviser, ScheduleLogger {
+class ScheduleAiApi @Inject constructor(
+    private val account: FirebaseAccountRepository,
+    private val backendConfig: BackendConfig,
+    private val ociRest: OciRestClient,
+) : ScheduleParser, ScheduleAdviser, ScheduleLogger {
     private fun functions(): FirebaseFunctions = FirebaseFunctions.getInstance(
         account.firebaseApp() ?: error("FIREBASE_NOT_CONFIGURED"), "asia-southeast1")
 
@@ -46,8 +50,14 @@ class ScheduleAiApi @Inject constructor(private val account: FirebaseAccountRepo
         payload = payload,
         isSignedIn = { account.account.value.isSignedIn },
         refreshCredentials = { account.refreshAiCredentials() },
-        send = { request -> functions().getHttpsCallable("aiSchedule").withAiScheduleTimeout()
-            .call(request).await().data as? Map<*, *> ?: error("AI_REQUEST_FAILED") },
+        send = { request ->
+            if (backendConfig.useOciRest()) {
+                ociRest.call("aiSchedule", request)
+            } else {
+                functions().getHttpsCallable("aiSchedule").withAiScheduleTimeout()
+                    .call(request).await().data as? Map<*, *> ?: error("AI_REQUEST_FAILED")
+            }
+        },
     )
 
     override suspend fun log(request: com.kidfocus.timer.domain.daylog.DayLogRequest): ScheduleLogReply = withAiScheduleTimeout {
@@ -60,7 +70,10 @@ class ScheduleAiApi @Inject constructor(private val account: FirebaseAccountRepo
     }
 
     suspend fun claimEarlyAccess() {
-        withTimeout(30_000) { functions().getHttpsCallable("claimEarlyAccess").call().await() }
+        withTimeout(30_000) {
+            if (backendConfig.useOciRest()) ociRest.call("claimEarlyAccess")
+            else functions().getHttpsCallable("claimEarlyAccess").call().await()
+        }
     }
 
     override suspend fun advise(payload: Map<String, Any>): ScheduleAdviseReply = withAiScheduleTimeout {
