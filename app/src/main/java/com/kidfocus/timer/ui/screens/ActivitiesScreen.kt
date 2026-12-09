@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -91,20 +92,48 @@ fun ActivityTodayCards(items: List<Activity>, entries: List<com.kidfocus.timer.d
             val running = currentStatus in setOf(ActivityStatus.RUNNING, ActivityStatus.PAUSED)
             val task = item.asTimelineTask()
             OutlinedCard(Modifier.fillMaxWidth().testTag("home_activity_${item.key}")) {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TaskVisual(task.photoUri, task.emoji, Modifier.size(48.dp))
                         Column(Modifier.weight(1f)) {
                             Text(item.name, style = MaterialTheme.typography.titleMedium)
-                            Text("%02d:%02d".format(item.minute / 60, item.minute % 60))
-                            Text(com.kidfocus.timer.ui.components.activityStatusLabel(currentStatus))
+                            Text(
+                                "%02d:%02d".format(item.minute / 60, item.minute % 60),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                com.kidfocus.timer.ui.components.activityStatusLabel(currentStatus),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            if (currentStatus == ActivityStatus.PENDING) {
+                                Text(
+                                    item.timer?.let { stringResource(R.string.activities_timer_minutes, it) }
+                                        ?: stringResource(R.string.activities_no_timer),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
-                    if ((item.timer != null || running) && skip == null) TextButton(onClick = { onFocus(item) }, enabled = !busy) { Text(stringResource(if (running) R.string.activities_return else if (done) R.string.ux_again else R.string.daily_start)) }
-                    if (!done && !running) {
-                        if (skip == null) TextButton(onClick = { onComplete(item) }, enabled = !busy) { Text(stringResource(R.string.activities_done)) }
-                        TextButton(onClick = { if (skip == null) onSkip(item) else onUndo(skip) }, enabled = !busy) {
-                            Text(stringResource(if (skip == null) R.string.daily_skip_today else R.string.smart_undo))
+                    val showStart = (item.timer != null || running) && skip == null
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!done && !running) {
+                            if (showStart) TextButton(onClick = { onComplete(item) }, enabled = !busy) { Text(stringResource(R.string.activities_done)) }
+                            TextButton(onClick = { if (skip == null) onSkip(item) else onUndo(skip) }, enabled = !busy) {
+                                Text(stringResource(if (skip == null) R.string.daily_skip_today else R.string.smart_undo))
+                            }
+                        }
+                        if (showStart) {
+                            Button(onClick = { onFocus(item) }, enabled = !busy) {
+                                Text(stringResource(if (running) R.string.activities_return else if (done) R.string.ux_again else R.string.daily_start))
+                            }
+                        } else if (!done && !running && skip == null) {
+                            Button(onClick = { onComplete(item) }, enabled = !busy) { Text(stringResource(R.string.activities_done)) }
                         }
                     }
                 }
