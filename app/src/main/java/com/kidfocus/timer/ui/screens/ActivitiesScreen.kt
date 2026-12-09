@@ -2,6 +2,7 @@ package com.kidfocus.timer.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -79,7 +80,7 @@ fun ActivityTodayCards(items: List<Activity>, entries: List<com.kidfocus.timer.d
     onUndo: (com.kidfocus.timer.domain.daylog.DayLogEntry) -> Unit, runningKey: String? = null, timerState: com.kidfocus.timer.domain.model.TimerState? = null) {
     val today = java.time.LocalDate.now()
     val day = com.kidfocus.timer.domain.schedule.DayCodec.toCalendar(today.dayOfWeek)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.filter { it.enabled && day in it.days }.forEach { item ->
             val actual = entries.filter { item.matches(it, today) }
             val snapshot = timerState ?: com.kidfocus.timer.domain.model.TimerState(
@@ -92,49 +93,47 @@ fun ActivityTodayCards(items: List<Activity>, entries: List<com.kidfocus.timer.d
             val running = currentStatus in setOf(ActivityStatus.RUNNING, ActivityStatus.PAUSED)
             val task = item.asTimelineTask()
             OutlinedCard(Modifier.fillMaxWidth().testTag("home_activity_${item.key}")) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TaskVisual(task.photoUri, task.emoji, Modifier.size(48.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(item.name, style = MaterialTheme.typography.titleMedium)
+                val showStart = (item.timer != null || running) && skip == null
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TaskVisual(task.photoUri, task.emoji, Modifier.size(44.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "%02d:%02d".format(item.minute / 60, item.minute % 60),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            com.kidfocus.timer.ui.components.activityStatusLabel(currentStatus),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (currentStatus == ActivityStatus.PENDING) {
                             Text(
-                                "%02d:%02d".format(item.minute / 60, item.minute % 60),
+                                item.timer?.let { stringResource(R.string.activities_timer_minutes, it) }
+                                    ?: stringResource(R.string.activities_no_timer),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Text(
-                                com.kidfocus.timer.ui.components.activityStatusLabel(currentStatus),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            if (currentStatus == ActivityStatus.PENDING) {
-                                Text(
-                                    item.timer?.let { stringResource(R.string.activities_timer_minutes, it) }
-                                        ?: stringResource(R.string.activities_no_timer),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        }
+                        if (!done && !running) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (showStart) TextButton(onClick = { onComplete(item) }, enabled = !busy) { Text(stringResource(R.string.activities_done), style = MaterialTheme.typography.labelSmall) }
+                                TextButton(onClick = { if (skip == null) onSkip(item) else onUndo(skip) }, enabled = !busy) {
+                                    Text(stringResource(if (skip == null) R.string.daily_skip_today else R.string.smart_undo), style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
                     }
-                    val showStart = (item.timer != null || running) && skip == null
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (!done && !running) {
-                            if (showStart) TextButton(onClick = { onComplete(item) }, enabled = !busy) { Text(stringResource(R.string.activities_done)) }
-                            TextButton(onClick = { if (skip == null) onSkip(item) else onUndo(skip) }, enabled = !busy) {
-                                Text(stringResource(if (skip == null) R.string.daily_skip_today else R.string.smart_undo))
-                            }
+                    if (showStart) {
+                        Button(onClick = { onFocus(item) }, enabled = !busy, shape = RoundedCornerShape(50)) {
+                            Text(stringResource(if (running) R.string.activities_return else if (done) R.string.ux_again else R.string.daily_start))
                         }
-                        if (showStart) {
-                            Button(onClick = { onFocus(item) }, enabled = !busy) {
-                                Text(stringResource(if (running) R.string.activities_return else if (done) R.string.ux_again else R.string.daily_start))
-                            }
-                        } else if (!done && !running && skip == null) {
-                            Button(onClick = { onComplete(item) }, enabled = !busy) { Text(stringResource(R.string.activities_done)) }
-                        }
+                    } else if (!done && !running && skip == null) {
+                        Button(onClick = { onComplete(item) }, enabled = !busy, shape = RoundedCornerShape(50)) { Text(stringResource(R.string.activities_done)) }
                     }
                 }
             }
