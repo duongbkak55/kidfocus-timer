@@ -12,7 +12,8 @@ test('interview tile sits in the Ôn luyện · Luyện thi vào Lớp 1 section
   assert.match(section, /data-game="exam"/);
   assert.match(section, /data-game="interview" onclick="openInterview\(\)"/);
   assert.match(section, /Luyện phỏng vấn/);
-  assert.match(section, /Interview Practice/);
+  assert.match(section, /Cú hỏi – bé trả lời/);
+  assert.match(section, /Owl asks – you answer/);
   assert.match(section, /id="interviewNotice"/);
 });
 
