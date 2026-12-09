@@ -61,8 +61,8 @@ android {
         applicationId = "com.kidfocusstudio.timer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.0.0-rc.8"
+        versionCode = 11
+        versionName = "1.0.0-rc.9"
         resourceConfigurations += listOf("vi", "en")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
