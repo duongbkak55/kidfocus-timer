@@ -65,6 +65,7 @@
   .tile::after{content:"";position:absolute; inset:0; background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,0) 45%); pointer-events:none;}
   .tile:active{transform:scale(.96); box-shadow:0 4px 0 rgba(0,0,0,.08), 0 6px 14px rgba(0,0,0,.12);}
   .tile[hidden],.subject-section[hidden]{display:none!important;}
+  .interview-notice{grid-column:1/-1;background:#fff8e1;color:#7a5b00;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;}
   .tile .ic{font-size:48px; filter:drop-shadow(0 3px 2px rgba(0,0,0,.15));}
   .tile .t-vi{font-size:22px; font-weight:800; letter-spacing:.2px;}
   .tile .t-en{font-size:14px; opacity:.9; font-weight:600;}
@@ -596,6 +597,13 @@
           <div class="ic">📝</div>
           <div><div class="t-vi">Đề thi thử vào Lớp 1</div><div class="t-en">Mock Exam · chọn dạng hoặc trộn</div></div>
         </button>
+        <button class="tile c8" data-game="interview" onclick="openInterview()">
+          <div class="ic">🎤</div>
+          <div><div class="t-vi">Luyện phỏng vấn</div><div class="t-en">Interview Practice · mở màn hình của ứng dụng</div></div>
+        </button>
+        <div id="interviewNotice" class="interview-notice" hidden>
+          Luyện phỏng vấn có trong ứng dụng KidFocus · Interview practice is available in the KidFocus app
+        </div>
         <button class="tile c7" data-game="story" onclick="go('story')">
           <div class="ic">📖</div>
           <div><div class="t-vi">Đọc hiểu truyện</div><div class="t-en">Story & Questions · thư viện truyện</div></div>
@@ -1355,7 +1363,7 @@ const AGE_BANDS={
   },
   '4-5':{
     label:'4–5 tuổi',
-    visible:['tuduy','exam','story','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','color','shape','size','sudoku','maze','abc','wrd','vna','vph'],
+    visible:['tuduy','exam','interview','story','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','color','shape','size','sudoku','maze','abc','wrd','vna','vph'],
     profile:{
       icon:'🎈',description:'Học số đến 20, cộng trừ cơ bản và ghép âm đầu tiên.',
       numberMax:20,additionMax:20,subtractionMax:20,compareMax:20,countMax:20,sequenceMax:20,bondMax:20,
@@ -1375,7 +1383,7 @@ const AGE_BANDS={
   },
   l1:{
     label:'Lớp 1',
-    visible:['tuduy','exam','story','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','seq','bond','place100','sudoku','maze','abc','wrd','vna','vph','vread'],
+    visible:['tuduy','exam','interview','story','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','seq','bond','place100','sudoku','maze','abc','wrd','vna','vph','vread'],
     profile:{
       icon:'✏️',description:'Số đến 100, cộng trừ trong 20, dãy số dài hơn và đọc câu ngắn.',
       numberMax:100,additionMax:20,subtractionMax:20,compareMax:100,countMax:20,sequenceMax:100,bondMax:20,
@@ -1385,7 +1393,7 @@ const AGE_BANDS={
   },
   l2:{
     label:'Lớp 2',
-    visible:['tuduy','exam','story','sudoku','maze','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','seq','bond','mult','divi','place100','place','skip','groups','clock','money','abc','wrd','vna','vph','vread'],
+    visible:['tuduy','exam','interview','story','sudoku','maze','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','seq','bond','mult','divi','place100','place','skip','groups','clock','money','abc','wrd','vna','vph','vread'],
     profile:{
       icon:'📘',description:'Số đến 100, cộng trừ trong 100, chục–đơn vị và đếm cách đều.',
       numberMax:100,additionMax:100,subtractionMax:100,compareMax:100,countMax:30,sequenceMax:100,bondMax:100,
@@ -1395,7 +1403,7 @@ const AGE_BANDS={
   },
   l3:{
     label:'Lớp 3',
-    visible:['tuduy','exam','story','sudoku','maze','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','seq','bond','mult','divi','place100','place','skip','groups','clock','money','abc','wrd','vna','vph','vread'],
+    visible:['tuduy','exam','interview','story','sudoku','maze','numline','add','sub','beaf','cmp','cnt','pattern','sort','science','memory','rhythm','feelings','seq','bond','mult','divi','place100','place','skip','groups','clock','money','abc','wrd','vna','vph','vread'],
     profile:{
       icon:'📗',description:'Số đến 1000, cộng trừ trong 100 và bước đầu luyện nhóm phép nhân.',
       numberMax:1000,additionMax:100,subtractionMax:100,compareMax:1000,countMax:50,sequenceMax:1000,bondMax:100,
@@ -1576,6 +1584,18 @@ function speak(n){
   speakText(viText,'vi-VN',enText,'en-US',.85,1.2);
 }
 if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=()=>{};}
+
+/* Luyện phỏng vấn is a native screen: hand off to the app shell when the bridge exists,
+   otherwise show a short bilingual notice (browser/PWA has no recording host). */
+function openInterview(){
+  sndTap();
+  if(window.KidFocusNative&&typeof window.KidFocusNative.postMessage==='function'){
+    nativePost('openInterview',{});
+  }else{
+    const n=document.getElementById('interviewNotice');
+    if(n){n.hidden=false;clearTimeout(openInterview._t);openInterview._t=setTimeout(()=>{n.hidden=true;},5000);}
+  }
+}
 
 function go(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));

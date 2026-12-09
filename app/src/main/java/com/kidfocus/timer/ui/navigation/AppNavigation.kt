@@ -280,6 +280,7 @@ fun AppNavigation(
                 onOpenCloudSync = { navController.navigate(NavRoutes.CloudSync.route) },
                 onOpenSubscription = { navController.navigate(NavRoutes.Subscription.route) },
                 onOpenChildProfiles = { navController.navigate(NavRoutes.ChildProfileSettings.route) },
+                onOpenInterviewScenarios = { navController.navigate(NavRoutes.InterviewScenarios.route) },
                 onOpenFocusHistory = { navController.navigate(NavRoutes.ParentFocusHistory.route) },
                 cloudAccount = cloudAccount,
                 cloudSyncStatus = cloudSyncStatus,
@@ -374,11 +375,26 @@ fun AppNavigation(
             LearningHubScreen(
                 onBack = { navController.popBackStack() },
                 onOpenProgress = { navController.navigate(NavRoutes.LearningProgress.route) },
+                onOpenInterview = { navController.navigate(NavRoutes.InterviewPractice.route) },
             )
         }
 
         composable(NavRoutes.LearningProgress.route) {
             LearningProgressScreen(onBack = { navController.popBackStack() })
+        }
+
+        // ---- Interview practice (child) -----------------------------------------------------
+        composable(NavRoutes.InterviewPractice.route) {
+            com.kidfocus.timer.ui.screens.InterviewPracticeScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        // ---- Interview scenarios (parent, PIN-protected) ------------------------------------
+        parentScheduleDestination(NavRoutes.InterviewScenarios.route, navController, settingsViewModel) {
+            com.kidfocus.timer.ui.screens.InterviewScenariosScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
 
         // ---- Task Edit -----------------------------------------------------------------------

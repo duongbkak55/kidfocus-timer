@@ -56,6 +56,22 @@ class LearningTtsController(
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "learning-${System.nanoTime()}")
     }
 
+    fun speakOffline(text: String, languageTag: String, pitch: Float): Boolean {
+        val tts = engine?.takeIf { ready } ?: return false
+        val locale = Locale.forLanguageTag(languageTag)
+        val voice = tts.voices.orEmpty()
+            .filter {
+                !it.isNetworkConnectionRequired && it.locale.language == locale.language &&
+                    TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()
+            }
+            .maxByOrNull { if (it.locale == locale) Int.MAX_VALUE else it.quality } ?: return false
+        if (tts.setVoice(voice) != TextToSpeech.SUCCESS) return false
+        tts.setSpeechRate(0.85f)
+        tts.setPitch(pitch)
+        return tts.speak(text.take(1_000), TextToSpeech.QUEUE_FLUSH, Bundle(), "interview-offline") ==
+            TextToSpeech.SUCCESS
+    }
+
     fun stop() {
         pending = null
         engine?.stop()

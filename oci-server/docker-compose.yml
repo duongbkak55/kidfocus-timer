@@ -15,3 +15,10 @@ services:
       - secrets.env
     volumes:
       - ./service-account.json:/home/ubuntu/kidfocus-api/service-account.json:ro
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true

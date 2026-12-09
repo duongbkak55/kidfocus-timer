@@ -78,6 +78,12 @@ sealed class NavRoutes(val route: String) {
     /** Parent/child-friendly learning progress dashboard. */
     data object LearningProgress : NavRoutes("learning_progress")
 
+    /** Child interview practice (pick / random draw / parent scenarios), opened from the learning hub. */
+    data object InterviewPractice : NavRoutes("interview_practice")
+
+    /** PIN-protected parent editor for per-child interview scenarios. */
+    data object InterviewScenarios : NavRoutes("interview_scenarios")
+
     /** Parent-managed monthly/annual subscription. */
     data object Subscription : NavRoutes("subscription")
 

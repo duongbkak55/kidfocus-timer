@@ -56,6 +56,7 @@ fun ParentSettingsScreen(
     onOpenCloudSync: () -> Unit = {},
     onOpenSubscription: () -> Unit = {},
     onOpenChildProfiles: () -> Unit = {},
+    onOpenInterviewScenarios: () -> Unit = {},
     onOpenFocusHistory: () -> Unit = {},
     cloudAccount: CloudAccount = CloudAccount(configured = false),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus.LocalOnly,
@@ -110,6 +111,14 @@ fun ParentSettingsScreen(
                 title = stringResource(R.string.parent_manage_children),
                 subtitle = stringResource(R.string.parent_manage_children_subtitle),
                 onClick = onOpenChildProfiles,
+                trailingContent = { Text("›", style = MaterialTheme.typography.headlineSmall) },
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingRow(
+                icon = "🎤",
+                title = stringResource(R.string.parent_interview_scenarios),
+                subtitle = stringResource(R.string.parent_interview_scenarios_subtitle),
+                onClick = onOpenInterviewScenarios,
                 trailingContent = { Text("›", style = MaterialTheme.typography.headlineSmall) },
             )
 

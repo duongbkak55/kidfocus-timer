@@ -38,6 +38,11 @@ const express = require("express");
 // functions/index.js calls initializeApp() itself (uses GOOGLE_APPLICATION_CREDENTIALS when set).
 const fns = require("./functions/index.js");
 const { getFirestore } = require("firebase-admin/firestore");
+const { getAppCheck } = require("firebase-admin/app-check");
+const { interviewTts } = require("./interview-tts.js");
+const bundledQuestionBank = path.join(__dirname, "interview-questions.json");
+const interviewQuestions = require(fs.existsSync(bundledQuestionBank)
+  ? bundledQuestionBank : "../shared/learning/www/interview-questions.json");
 
 // Firestore client có thể ném unhandled rejection nội bộ khi thiếu credential —
 // nuốt để server vẫn lên và /health báo adminReady:false thay vì crash.
@@ -61,6 +66,9 @@ let adminReady = false;
 })();
 
 const app = express();
+app.post("/api/interviewTts", express.json({ limit: "8kb" }), interviewTts(interviewQuestions, {
+  verifyAppCheck: (token) => getAppCheck().verifyToken(token),
+}));
 app.use(express.json({ limit: "10mb" }));
 
 app.get("/health", (req, res) => {

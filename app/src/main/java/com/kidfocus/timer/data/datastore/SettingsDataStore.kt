@@ -146,6 +146,24 @@ class SettingsDataStore @Inject constructor(
         } }
     }
 
+    /** Per-child-profile interview scenarios, keyed by `interview_scenarios_<profileId>`. */
+    val interviewScenariosJson: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
+        prefs.asMap().entries.mapNotNull { (key, value) ->
+            if (key.name.startsWith(com.kidfocus.timer.domain.model.InterviewScenarioCodec.KEY_PREFIX) && value is String)
+                key.name to value else null
+        }.toMap()
+    }
+
+    suspend fun updateInterviewScenariosJson(profileId: String, update: (String?) -> String?) {
+        context.dataStore.edit { prefs ->
+            val key = stringPreferencesKey(
+                com.kidfocus.timer.domain.model.InterviewScenarioCodec.keyFor(profileId),
+            )
+            val json = update(prefs[key])
+            if (json == null) prefs.remove(key) else prefs[key] = json
+        }
+    }
+
     suspend fun getScheduleSnapshotJson(profileId: String): String? =
         context.dataStore.data.first()[stringPreferencesKey("schedule_snapshot_$profileId")]
 

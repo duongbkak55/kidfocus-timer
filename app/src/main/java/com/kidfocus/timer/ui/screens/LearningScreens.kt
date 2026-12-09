@@ -81,6 +81,7 @@ private const val LEARNING_URL = "$LEARNING_ORIGIN/assets/index.html?embedded=1"
 fun LearningHubScreen(
     onBack: () -> Unit,
     onOpenProgress: () -> Unit,
+    onOpenInterview: () -> Unit = {},
     viewModel: LearningViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -169,6 +170,7 @@ fun LearningHubScreen(
                     onScreenChanged = { currentScreen = it },
                     onResult = viewModel::recordResult,
                     onAgeBandChanged = viewModel::setAgeBand,
+                    onOpenInterview = onOpenInterview,
                     onTuduyStoreChanged = { raw ->
                         val profileId = viewModel.config.value.profileId
                         viewModel.saveTuduyStore(profileId, raw) { winner ->
@@ -197,6 +199,7 @@ private fun createLearningWebView(
     onScreenChanged: (String) -> Unit,
     onResult: (LearningResult) -> Unit,
     onAgeBandChanged: (String) -> Unit,
+    onOpenInterview: () -> Unit,
     onTuduyStoreChanged: (String) -> Unit,
     onReady: (WebView) -> Unit,
 ): WebView {
@@ -248,6 +251,7 @@ private fun createLearningWebView(
                 onScreenChanged = onScreenChanged,
                 onResult = onResult,
                 onAgeBandChanged = onAgeBandChanged,
+                onOpenInterview = onOpenInterview,
                 onTuduyStoreChanged = onTuduyStoreChanged,
                 onReady = onReady,
             )
@@ -264,6 +268,7 @@ private fun handleLearningMessage(
     onScreenChanged: (String) -> Unit,
     onResult: (LearningResult) -> Unit,
     onAgeBandChanged: (String) -> Unit,
+    onOpenInterview: () -> Unit,
     onTuduyStoreChanged: (String) -> Unit,
     onReady: (WebView) -> Unit,
 ) {
@@ -273,6 +278,7 @@ private fun handleLearningMessage(
     when (root.optString("type")) {
         "ready" -> onReady(view)
         "screenChanged" -> onScreenChanged(payload.optString("screenId", "home").take(48))
+        "openInterview" -> onOpenInterview()
         "profileChanged" -> onAgeBandChanged(payload.optString("ageBand"))
         "tuduyStoreChanged" -> if (payload.toString().length <= 131_072) onTuduyStoreChanged(payload.toString())
         "learningResult" -> {

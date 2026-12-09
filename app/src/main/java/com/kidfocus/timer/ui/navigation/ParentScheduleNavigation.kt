@@ -109,7 +109,8 @@ internal fun ParentSessionNavigation(navController: NavHostController, settings:
     LaunchedEffect(route) {
         if (route in setOf(NavRoutes.Home.route, NavRoutes.DailySchedule.route,
                 NavRoutes.TodayActivity.route, NavRoutes.Focus.route, NavRoutes.BreakTimer.route,
-                NavRoutes.LearningHub.route, NavRoutes.ChildQuickLog.route)) settings.lockParentSession()
+                NavRoutes.LearningHub.route, NavRoutes.InterviewPractice.route,
+                NavRoutes.ChildQuickLog.route)) settings.lockParentSession()
     }
 }
 

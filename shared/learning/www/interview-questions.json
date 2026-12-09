@@ -1,0 +1,1202 @@
+[
+  {
+    "id": "interview-001",
+    "level": 1,
+    "vi": {
+      "question": "Con hãy giới thiệu họ tên đầy đủ, tuổi và trường mầm non của con.",
+      "answer": "Con tên là Nguyễn Minh An. Con sáu tuổi và học ở trường mầm non Cầu Vồng. Con thích vẽ tranh."
+    },
+    "en": {
+      "question": "Please introduce yourself. Tell us your full name, your age, and the preschool you go to.",
+      "answer": "My name is Nguyễn Minh An. I'm six, and I go to Rainbow Preschool. I like drawing."
+    }
+  },
+  {
+    "id": "interview-002",
+    "level": 1,
+    "vi": {
+      "question": "Nhà con có những ai? Mỗi người trong gia đình con thường làm công việc gì?",
+      "answer": "Nhà con có bố, mẹ, em và con. Bố làm thợ điện, mẹ dạy học, còn em con đang học mẫu giáo."
+    },
+    "en": {
+      "question": "Who lives in your home? What does each person in your family usually do?",
+      "answer": "I live with my dad, my mom, and my little brother. Dad is an electrician, Mom is a teacher, and my brother goes to preschool."
+    }
+  },
+  {
+    "id": "interview-003",
+    "level": 1,
+    "vi": {
+      "question": "Con thích nhất hoạt động nào ở trường mầm non? Vì sao?",
+      "answer": "Con thích nhất giờ vẽ vì con được dùng nhiều màu để vẽ những nơi con tưởng tượng."
+    },
+    "en": {
+      "question": "What is your favorite thing to do at preschool? Why?",
+      "answer": "Drawing is my favorite because I get to use lots of colors to draw places I imagine."
+    }
+  },
+  {
+    "id": "interview-004",
+    "level": 1,
+    "vi": {
+      "question": "Món ăn nào con thích nhất và món nào con ít thích ăn nhất?",
+      "answer": "Con thích nhất món canh bí đỏ vì ngọt và thơm. Con ít thích ăn mướp đắng vì nó đắng."
+    },
+    "en": {
+      "question": "What is your favorite food? What food do you like the least?",
+      "answer": "My favorite food is pumpkin soup because it smells good and tastes sweet. Bitter melon is my least favorite because it tastes bitter."
+    }
+  },
+  {
+    "id": "interview-005",
+    "level": 1,
+    "vi": {
+      "question": "Buổi sáng thức dậy, con tự làm được những việc gì để chuẩn bị đi học?",
+      "answer": "Con tự đánh răng, rửa mặt, mặc quần áo rồi kiểm tra xem trong cặp đã có bình nước chưa."
+    },
+    "en": {
+      "question": "What can you do by yourself in the morning to get ready for school?",
+      "answer": "I brush my teeth, wash my face, get dressed, and check that my water bottle is in my bag."
+    }
+  },
+  {
+    "id": "interview-006",
+    "level": 1,
+    "vi": {
+      "question": "Cuối tuần gia đình con thường làm gì cùng nhau?",
+      "answer": "Cuối tuần nhà con thường đi dạo ở công viên. Về nhà, cả nhà cùng chuẩn bị bữa tối."
+    },
+    "en": {
+      "question": "What does your family usually do together on weekends?",
+      "answer": "On weekends, we usually go for a walk in the park. When we get home, we make dinner together."
+    }
+  },
+  {
+    "id": "interview-007",
+    "level": 1,
+    "vi": {
+      "question": "Con hãy kể tên 3 đồ vật không thể thiếu khi trời mưa và 3 đồ vật cần dùng khi trời nắng gắt.",
+      "answer": "Khi trời mưa, con dùng ô, áo mưa và ủng. Khi nắng gắt, con cần mũ, bình nước và kem chống nắng."
+    },
+    "en": {
+      "question": "Name three things you need when it rains and three things you need when it is very sunny.",
+      "answer": "When it rains, I use an umbrella, a raincoat, and boots. When it is very sunny, I need a hat, a water bottle, and sunscreen."
+    }
+  },
+  {
+    "id": "interview-008",
+    "level": 1,
+    "vi": {
+      "question": "Trong phòng này có những đồ vật nào có dạng hình tròn, hình vuông hoặc hình chữ nhật?",
+      "answer": "Con thấy đồng hồ hình tròn, viên gạch lát sàn hình vuông và cánh cửa hình chữ nhật."
+    },
+    "en": {
+      "question": "What round, square, or rectangular things can you see in this room?",
+      "answer": "I can see a round clock, a square floor tile, and a rectangular door."
+    }
+  },
+  {
+    "id": "interview-009",
+    "level": 1,
+    "vi": {
+      "question": "Hôm nay con mặc trang phục màu gì? Vì sao con chọn (hoặc thích) bộ đồ này?",
+      "answer": "Con mặc áo màu xanh và quần màu xám. Con thích chiếc áo vì màu xanh làm con nhớ đến biển."
+    },
+    "en": {
+      "question": "What colors are you wearing today? Why did you choose or like those clothes?",
+      "answer": "I'm wearing a blue shirt and gray trousers. I like the shirt because blue reminds me of the sea."
+    }
+  },
+  {
+    "id": "interview-010",
+    "level": 1,
+    "vi": {
+      "question": "Con có nuôi thú cưng hoặc chăm sóc cây cối ở nhà không? Con chăm sóc như thế nào?",
+      "answer": "Con chăm một chậu cây nhỏ. Con sờ đất xem có khô không rồi tưới một ít nước khi cần."
+    },
+    "en": {
+      "question": "Do you look after a pet or a plant at home? How do you take care of it?",
+      "answer": "I look after a little plant. I feel the soil and give the plant some water when the soil is dry."
+    }
+  },
+  {
+    "id": "interview-011",
+    "level": 1,
+    "vi": {
+      "question": "Khi muốn mượn đồ chơi của bạn hoặc nhờ người lớn giúp đỡ, con sẽ nói câu gì?",
+      "answer": "Con sẽ nói: Bạn cho mình mượn xe một lát được không? Nếu cần người lớn giúp, con nói: Cô giúp con mở hộp này với ạ."
+    },
+    "en": {
+      "question": "What would you say to borrow a friend's toy or ask a grown-up for help?",
+      "answer": "I would say, “May I borrow your toy car for a little while?” If I needed a grown-up, I'd say, “Could you help me open this box, please?”"
+    }
+  },
+  {
+    "id": "interview-012",
+    "level": 1,
+    "vi": {
+      "question": "Nếu vô tình làm rơi đồ của người khác, con cần làm gì ngay lúc đó?",
+      "answer": "Con sẽ xin lỗi và xem đồ có bị hỏng không. Nếu an toàn, con nhặt lên trả lại. Nếu có mảnh vỡ, con gọi người lớn."
+    },
+    "en": {
+      "question": "What should you do right away if you accidentally drop something that belongs to someone else?",
+      "answer": "I would say sorry and check if it broke. If it was safe, I'd pick it up and give it back. If there were broken pieces, I'd call a grown-up."
+    }
+  },
+  {
+    "id": "interview-013",
+    "level": 1,
+    "vi": {
+      "question": "Con thích chơi trò chơi vận động ngoài trời hay trò chơi trí tuệ trong nhà hơn? Vì sao?",
+      "answer": "Con thích chơi ngoài trời vì được chạy nhảy. Con thích nhất trò chuyền bóng vì cả nhóm có thể chơi cùng nhau."
+    },
+    "en": {
+      "question": "Do you prefer active games outdoors or thinking games indoors? Why?",
+      "answer": "I prefer outdoor games because I get to run and jump. I like passing a ball because everyone can play together."
+    }
+  },
+  {
+    "id": "interview-014",
+    "level": 1,
+    "vi": {
+      "question": "Trong một ngày có những buổi nào? Buổi nào con thấy mình có nhiều năng lượng nhất?",
+      "answer": "Một ngày có buổi sáng, buổi trưa, buổi chiều và buổi tối. Con có nhiều năng lượng nhất vào buổi sáng sau khi ăn sáng."
+    },
+    "en": {
+      "question": "What are the parts of a day? When do you feel most energetic?",
+      "answer": "There is morning, noon, afternoon, and evening. I have the most energy in the morning after breakfast."
+    }
+  },
+  {
+    "id": "interview-015",
+    "level": 1,
+    "vi": {
+      "question": "Con hãy kể tên 5 loài động vật sống dưới nước và 5 loài động vật sống trên cạn.",
+      "answer": "Cá, tôm, cua, sứa và bạch tuộc sống dưới nước. Voi, hươu cao cổ, ngựa, chó và mèo sống trên cạn."
+    },
+    "en": {
+      "question": "Name five animals that live in water and five that live on land.",
+      "answer": "Fish, shrimp, crabs, jellyfish, and octopuses live in water. Elephants, giraffes, horses, dogs, and cats live on land."
+    }
+  },
+  {
+    "id": "interview-016",
+    "level": 1,
+    "vi": {
+      "question": "Khi đi sang đường cùng người lớn, con cần chú ý những quy tắc an toàn nào?",
+      "answer": "Con nắm tay người lớn và qua đường ở chỗ có vạch. Con dừng lại nhìn hai phía, chờ an toàn rồi đi bộ qua."
+    },
+    "en": {
+      "question": "What safety rules do you follow when crossing the road with a grown-up?",
+      "answer": "I hold the grown-up's hand and use a crossing. I stop and look both ways, then walk across when it is safe."
+    }
+  },
+  {
+    "id": "interview-017",
+    "level": 1,
+    "vi": {
+      "question": "Ở nhà, con thường giúp bố mẹ những công việc nhỏ nào?",
+      "answer": "Con cất đồ chơi vào giỏ, gấp khăn nhỏ và đặt thìa lên bàn trước bữa ăn."
+    },
+    "en": {
+      "question": "What little jobs do you do to help your family at home?",
+      "answer": "I put my toys away, fold small towels, and set out the spoons before we eat."
+    }
+  },
+  {
+    "id": "interview-018",
+    "level": 1,
+    "vi": {
+      "question": "Nếu có một người bạn mới chuyển đến lớp, con sẽ làm gì để kết bạn với bạn ấy?",
+      "answer": "Con sẽ chào bạn, giới thiệu tên mình rồi mời bạn cùng chơi. Nếu bạn còn ngại, con sẽ cho bạn thời gian."
+    },
+    "en": {
+      "question": "How would you make friends with someone who just joined your class?",
+      "answer": "I'd say hello, tell them my name, and invite them to play. If they felt shy, I'd give them some time."
+    }
+  },
+  {
+    "id": "interview-019",
+    "level": 1,
+    "vi": {
+      "question": "Con thích nghe kể chuyện gì nhất? Nhân vật nào trong truyện làm con nhớ mãi?",
+      "answer": "Con thích truyện Rùa và Thỏ. Con nhớ bạn rùa vì bạn ấy cứ bước tiếp dù đi rất chậm."
+    },
+    "en": {
+      "question": "What story do you most like to hear? Which character do you remember best?",
+      "answer": "I like The Tortoise and the Hare. I remember the tortoise because he kept going even though he was slow."
+    }
+  },
+  {
+    "id": "interview-020",
+    "level": 1,
+    "vi": {
+      "question": "Tại sao chúng ta cần giữ gìn vệ sinh cá nhân và rửa tay trước khi ăn?",
+      "answer": "Rửa tay bằng xà phòng giúp trôi bụi bẩn và nhiều vi trùng. Tay sạch giúp con ít bị ốm hơn."
+    },
+    "en": {
+      "question": "Why should we keep ourselves clean and wash our hands before eating?",
+      "answer": "Washing with soap removes dirt and many germs. Keeping my hands clean helps me stay healthy."
+    }
+  },
+  {
+    "id": "interview-021",
+    "level": 2,
+    "vi": {
+      "question": "Con hãy nêu 2 điểm giống nhau và 2 điểm khác nhau giữa chiếc xe đạp và chiếc ô tô.",
+      "answer": "Cả hai đều có bánh xe và chở người đi nơi khác. Xe đạp thường có hai bánh và dùng sức đạp, còn ô tô thường có bốn bánh và dùng động cơ."
+    },
+    "en": {
+      "question": "Give two ways a bicycle and a car are alike and two ways they are different.",
+      "answer": "Both have wheels, and both help people get places. A bike usually has two wheels and moves when I pedal, while a car usually has four wheels and uses a motor."
+    }
+  },
+  {
+    "id": "interview-022",
+    "level": 2,
+    "vi": {
+      "question": "Điểm khác nhau lớn nhất giữa học ở trường mầm non và học ở lớp 1 theo suy nghĩ của con là gì?",
+      "answer": "Ở mầm non, con thường học qua trò chơi. Vào lớp một, con nghĩ mình sẽ có thêm giờ tập đọc, tập viết và tự chuẩn bị đồ dùng."
+    },
+    "en": {
+      "question": "What do you think is the biggest difference between preschool and first grade?",
+      "answer": "In preschool, I often learn by playing. In first grade, I think I'll spend more time reading and writing and getting my things ready by myself."
+    }
+  },
+  {
+    "id": "interview-023",
+    "level": 2,
+    "vi": {
+      "question": "Nếu đặt một viên đá lạnh ra ngoài bàn trong ngày nắng nóng, điều gì sẽ xảy ra sau 15 phút? Vì sao?",
+      "answer": "Viên đá sẽ nhỏ đi và có nước quanh nó. Có thể nó tan hết vì đã nhận nhiệt từ không khí và mặt bàn."
+    },
+    "en": {
+      "question": "If you leave an ice cube on a table on a hot day, what will happen after 15 minutes? Why?",
+      "answer": "The ice cube will get smaller, and there will be water around it. It may melt completely because it takes in heat from the air and the table."
+    }
+  },
+  {
+    "id": "interview-024",
+    "level": 2,
+    "vi": {
+      "question": "Con hãy sắp xếp các việc sau theo thứ tự hợp lý trong buổi sáng: đánh răng – thức dậy – ăn sáng – mặc đồng phục – đến trường.",
+      "answer": "Con thức dậy, đánh răng, ăn sáng, mặc đồng phục rồi đến trường."
+    },
+    "en": {
+      "question": "Put these morning activities in an order that makes sense: brush your teeth, wake up, eat breakfast, put on your uniform, and go to school.",
+      "answer": "I wake up, brush my teeth, eat breakfast, put on my uniform, and go to school."
+    }
+  },
+  {
+    "id": "interview-025",
+    "level": 2,
+    "vi": {
+      "question": "Trong các từ sau, từ nào khác nhóm với các từ còn lại: quả táo, quả cam, củ cà rốt, quả chuối? Giải thích lý do.",
+      "answer": "Củ cà rốt khác nhóm vì là rau củ. Táo, cam và chuối đều là trái cây."
+    },
+    "en": {
+      "question": "Which one does not belong with the others: apple, orange, carrot, or banana? Why?",
+      "answer": "The carrot is different because it is a vegetable. An apple, an orange, and a banana are fruits."
+    }
+  },
+  {
+    "id": "interview-026",
+    "level": 2,
+    "vi": {
+      "question": "Nếu hôm nay là thứ Tư, vậy hôm qua là thứ mấy và ngày kia sẽ là thứ mấy?",
+      "answer": "Hôm qua là thứ Ba. Ngày mai là thứ Năm nên ngày kia là thứ Sáu."
+    },
+    "en": {
+      "question": "If today is Wednesday, what day was yesterday, and what day is the day after tomorrow?",
+      "answer": "Yesterday was Tuesday. Tomorrow is Thursday, so the day after tomorrow is Friday."
+    }
+  },
+  {
+    "id": "interview-027",
+    "level": 2,
+    "vi": {
+      "question": "Mùa hè và mùa đông khác nhau ở những điểm nào về thời tiết và trang phục?",
+      "answer": "Mùa hè thường nóng nên con mặc đồ nhẹ. Mùa đông lạnh hơn nên con mặc áo ấm, đôi khi thêm khăn quàng cổ."
+    },
+    "en": {
+      "question": "How are summer and winter different in weather and clothing?",
+      "answer": "Summer is usually hotter, so I wear light clothes. Winter is colder, so I wear a warm coat and sometimes a scarf."
+    }
+  },
+  {
+    "id": "interview-028",
+    "level": 2,
+    "vi": {
+      "question": "Con có 6 chiếc bút chì, con cho bạn 2 chiếc rồi mẹ lại cho thêm con 1 chiếc. Hỏi con có tất cả bao nhiêu chiếc?",
+      "answer": "Con còn năm chiếc. Sáu bớt hai còn bốn, thêm một là năm."
+    },
+    "en": {
+      "question": "You have six pencils. You give two to a friend, and then Mom gives you one more. How many pencils do you have?",
+      "answer": "I have five pencils. Six minus two is four, then one more makes five."
+    }
+  },
+  {
+    "id": "interview-029",
+    "level": 2,
+    "vi": {
+      "question": "Tại sao con chim bay được trên trời còn con cá lại bơi được dưới nước?",
+      "answer": "Chim dùng cánh để bay. Cá quẫy đuôi để tiến lên và dùng vây để đổi hướng trong nước."
+    },
+    "en": {
+      "question": "How can a bird fly in the sky and a fish swim in water?",
+      "answer": "A bird uses its wings to fly. A fish moves its tail to go forward and uses its fins to steer in water."
+    }
+  },
+  {
+    "id": "interview-030",
+    "level": 2,
+    "vi": {
+      "question": "Nếu muốn trồng một cái cây từ hạt giống, con cần chuẩn bị những gì và chăm sóc theo các bước nào?",
+      "answer": "Con chuẩn bị hạt, chậu, đất và nước. Con gieo hạt, tưới vừa đủ và đặt chậu chỗ có ánh sáng phù hợp."
+    },
+    "en": {
+      "question": "What do you need to grow a plant from a seed? What steps would you take?",
+      "answer": "I need a seed, a pot, soil, and water. I plant the seed, give it enough water, and put the pot where it can get the light it needs."
+    }
+  },
+  {
+    "id": "interview-031",
+    "level": 2,
+    "vi": {
+      "question": "Điểm khác nhau giữa một lời khen thật lòng và một lời nhắc nhở giúp con tiến bộ là gì?",
+      "answer": "Lời khen nói rõ việc con đã làm tốt. Lời nhắc chỉ cho con một điều có thể làm tốt hơn lần sau."
+    },
+    "en": {
+      "question": "What is the difference between a sincere compliment and a reminder that helps you improve?",
+      "answer": "A sincere compliment says what I did well. A helpful reminder shows me something I can do better next time."
+    }
+  },
+  {
+    "id": "interview-032",
+    "level": 2,
+    "vi": {
+      "question": "Khi đọc một cuốn sách tranh, làm thế nào để con hiểu nội dung câu chuyện nếu chưa biết đọc hết chữ?",
+      "answer": "Con nhìn hình theo thứ tự và xem vẻ mặt của nhân vật. Con thử kể lại, rồi nhờ người lớn đọc chỗ con chưa hiểu."
+    },
+    "en": {
+      "question": "How can you understand a picture book when you cannot read all the words yet?",
+      "answer": "I look at the pictures in order and notice the characters' faces. I try to tell the story and ask a grown-up to read any part I don't understand."
+    }
+  },
+  {
+    "id": "interview-033",
+    "level": 2,
+    "vi": {
+      "question": "Trong bốn phương tiện: máy bay, tàu hỏa, thuyền buồm, xe máy, phương tiện nào di chuyển nhanh nhất và phương tiện nào đi được trên biển?",
+      "answer": "Máy bay thường đi nhanh nhất. Thuyền buồm là phương tiện có thể đi trên biển."
+    },
+    "en": {
+      "question": "Which usually travels fastest: an airplane, a train, a sailboat, or a motorcycle? Which can travel on the sea?",
+      "answer": "An airplane usually travels the fastest. A sailboat can travel on the sea."
+    }
+  },
+  {
+    "id": "interview-034",
+    "level": 2,
+    "vi": {
+      "question": "Tại sao ban đêm chúng ta nhìn thấy trăng và sao rõ hơn ban ngày?",
+      "answer": "Ban ngày, ánh sáng Mặt Trời làm bầu trời sáng nên khó thấy sao. Ban đêm trời tối hơn nên con dễ thấy sao và Mặt Trăng hơn."
+    },
+    "en": {
+      "question": "Why can we usually see the Moon and stars more clearly at night than during the day?",
+      "answer": "Sunlight makes the sky bright in the daytime, so stars are hard to see. At night the sky is darker, and it is easier to see the stars and the Moon."
+    }
+  },
+  {
+    "id": "interview-035",
+    "level": 2,
+    "vi": {
+      "question": "Nếu có một cái cân đĩa, một bên đặt 1 quả bưởi to và một bên đặt 1 quả chanh nhỏ, bên nào sẽ nặng hơn và hạ thấp xuống?",
+      "answer": "Đĩa có quả bưởi thường hạ xuống vì quả bưởi to thường nặng hơn một quả chanh nhỏ."
+    },
+    "en": {
+      "question": "On a balance scale, which side would sink lower: the side with a large pomelo or the side with a small lemon?",
+      "answer": "The side with the pomelo would usually go down because a large pomelo usually weighs more than a small lemon."
+    }
+  },
+  {
+    "id": "interview-036",
+    "level": 2,
+    "vi": {
+      "question": "Con hãy kể 3 việc nên làm và 3 việc không nên làm trong thư viện hoặc lớp học.",
+      "answer": "Con đi nhẹ, nói nhỏ và cất sách đúng chỗ. Con không chạy đuổi nhau, không la hét và không vẽ vào sách."
+    },
+    "en": {
+      "question": "Name three things you should do and three things you should avoid in a library or classroom.",
+      "answer": "I should walk quietly, use a soft voice, and put books back. I should avoid running, shouting, and drawing in books."
+    }
+  },
+  {
+    "id": "interview-037",
+    "level": 2,
+    "vi": {
+      "question": "Tại sao cùng là nước nhưng có lúc ta uống được, có lúc lại biến thành băng cứng hoặc hơi nước bay lên?",
+      "answer": "Nước đổi dạng khi nóng lên hoặc lạnh đi. Lạnh đủ thì thành băng. Khi nhận đủ nhiệt, một phần nước biến thành hơi."
+    },
+    "en": {
+      "question": "Why can water be a liquid we drink, hard ice, or vapor that rises into the air?",
+      "answer": "Water changes form when it gets warmer or colder. It freezes into ice when it gets cold enough. With enough heat, some water turns into vapor."
+    }
+  },
+  {
+    "id": "interview-038",
+    "level": 2,
+    "vi": {
+      "question": "Khi chơi xếp hình cùng bạn, làm sao để hai bạn chia việc công bằng và hoàn thành nhanh nhất?",
+      "answer": "Hai đứa con cùng lật các mảnh ghép. Bạn ghép viền, con tìm mảnh theo màu. Sau đó cả hai đổi việc hoặc giúp chỗ nào còn khó."
+    },
+    "en": {
+      "question": "How could you share the work fairly and finish a jigsaw puzzle quickly with a friend?",
+      "answer": "We can turn the pieces over together. My friend can build the edge while I sort the pieces by color. Then we can swap jobs or help with tricky parts."
+    }
+  },
+  {
+    "id": "interview-039",
+    "level": 2,
+    "vi": {
+      "question": "Nếu đi siêu thị với số tiền vừa đủ mua 1 hộp sữa hoặc 1 gói bánh, con sẽ chọn mua gì và vì sao?",
+      "answer": "Con sẽ mua sữa vì con đang khát và muốn uống cùng bữa xế. Nếu đi mua đồ cho buổi liên hoan thì con có thể chọn bánh."
+    },
+    "en": {
+      "question": "If you have just enough money for either a carton of milk or a packet of cookies, which would you buy at the supermarket? Why?",
+      "answer": "I'd buy the milk because I'm thirsty and want it with my snack. If I were shopping for a party, I might choose the cookies."
+    }
+  },
+  {
+    "id": "interview-040",
+    "level": 2,
+    "vi": {
+      "question": "Con hãy đặt một câu có đủ cả 3 từ: mặt trời, đám mây, cánh đồng.",
+      "answer": "Mặt trời ló ra sau đám mây và chiếu nắng xuống cánh đồng."
+    },
+    "en": {
+      "question": "Make a sentence that uses all three words: sun, cloud, and field.",
+      "answer": "The sun came out from behind a cloud and shone on the field."
+    }
+  },
+  {
+    "id": "interview-041",
+    "level": 3,
+    "vi": {
+      "question": "Nếu con đang đi trong siêu thị đông người và bỗng không thấy bố mẹ đâu, con sẽ làm theo những bước nào để an toàn?",
+      "answer": "Con sẽ dừng lại ở chỗ dễ thấy. Con nhờ nhân viên có đồng phục hoặc quầy thu ngân gọi bố mẹ. Con không rời siêu thị với người lạ."
+    },
+    "en": {
+      "question": "If you lose sight of your parents in a busy supermarket, what steps would you take to stay safe?",
+      "answer": "I'd stop somewhere easy to see and ask a staff member or cashier to call my parents. I would stay in the store and never leave with a stranger."
+    }
+  },
+  {
+    "id": "interview-042",
+    "level": 3,
+    "vi": {
+      "question": "Khi hai người bạn thân của con cùng tranh nhau một món đồ chơi và nhờ con phân xử, con sẽ làm thế nào?",
+      "answer": "Con nghe từng bạn nói rồi gợi ý chơi theo lượt. Hai bạn có thể dùng đồng hồ hoặc cùng chơi nếu món đồ cho phép."
+    },
+    "en": {
+      "question": "If two close friends argue over a toy and ask you to help settle it, what would you do?",
+      "answer": "I'd listen to each friend, then suggest taking turns. We could use a timer or play together if the toy allows it."
+    }
+  },
+  {
+    "id": "interview-043",
+    "level": 3,
+    "vi": {
+      "question": "Nếu cô giáo giao một nhiệm vụ nhóm nhưng một bạn trong nhóm không chịu tham gia mà chỉ ngồi chơi, con sẽ nói gì với bạn?",
+      "answer": "Con sẽ hỏi: Bạn muốn vẽ tiêu đề hay giúp tụi mình tô màu? Nếu bạn chưa biết làm, mình làm cùng bạn nhé."
+    },
+    "en": {
+      "question": "What would you say to a classmate who is playing instead of joining a group task?",
+      "answer": "I would ask, “Would you like to draw the title or help us color? If you're not sure how to start, we can do it together.”"
+    }
+  },
+  {
+    "id": "interview-044",
+    "level": 3,
+    "vi": {
+      "question": "Giả sử con lỡ tay làm vỡ chiếc cốc thủy tinh ở nhà khi không có người lớn bên cạnh, con sẽ xử lý ra sao?",
+      "answer": "Con lùi ra và nhắc người khác tránh chỗ có mảnh vỡ. Con gọi người lớn giúp và không tự nhặt bằng tay."
+    },
+    "en": {
+      "question": "If you accidentally break a glass when no grown-up is nearby, what would you do?",
+      "answer": "I'd step back and tell others to stay away from the broken glass. I'd call a grown-up for help and leave the pieces where they were."
+    }
+  },
+  {
+    "id": "interview-045",
+    "level": 3,
+    "vi": {
+      "question": "Nếu con muốn thuyết phục bố mẹ cho phép nuôi một chú mèo con, con sẽ đưa ra những lý do và lời hứa nào?",
+      "answer": "Con muốn nuôi mèo vì con thích chăm động vật. Con có thể thay nước mỗi sáng và cùng bố mẹ tìm hiểu cách chăm mèo. Cả nhà sẽ bàn xem có đủ thời gian không."
+    },
+    "en": {
+      "question": "What reasons and promises would you give your parents to persuade them to let you have a kitten?",
+      "answer": "I'd like a kitten because I enjoy caring for animals. I could give it fresh water each morning and learn how to look after it with my parents. We could talk about whether we have enough time."
+    }
+  },
+  {
+    "id": "interview-046",
+    "level": 3,
+    "vi": {
+      "question": "Khi đang làm bài kiểm tra hoặc trò chơi tính giờ mà con làm sai mất một bước đầu tiên, con nên xóa đi làm lại từ đầu hay làm tiếp? Vì sao?",
+      "answer": "Nếu các bước sau dùng kết quả đó, con sửa bước sai trước. Nếu các câu khác làm riêng được, con làm tiếp rồi quay lại khi còn giờ."
+    },
+    "en": {
+      "question": "If you make a mistake on the first step of a timed quiz or game, would you erase it and start over or keep going? Why?",
+      "answer": "If the later steps use that answer, I'd fix the first step. If the other questions are separate, I'd keep going and come back if I had time."
+    }
+  },
+  {
+    "id": "interview-047",
+    "level": 3,
+    "vi": {
+      "question": "Nếu trên đường đi học về con nhặt được một chiếc ví hoặc một món đồ có giá trị rơi trên vỉa hè, con sẽ làm gì?",
+      "answer": "Con sẽ báo với người lớn đi cùng hoặc thầy cô. Con nhờ họ giúp tìm cách trả lại đồ cho người bị mất."
+    },
+    "en": {
+      "question": "What would you do if you found a wallet or something valuable on the sidewalk on your way home from school?",
+      "answer": "I'd tell the grown-up I'm with or a teacher. I'd ask them to help return the item to its owner."
+    }
+  },
+  {
+    "id": "interview-048",
+    "level": 3,
+    "vi": {
+      "question": "Khi có một bạn nhỏ mới đến lớp nói ngôn ngữ khác hoặc chưa quen nói chuyện, con sẽ làm cách nào để chơi cùng bạn?",
+      "answer": "Con có thể mỉm cười, chỉ vào bộ xếp hình và làm thử một lượt. Sau đó con đưa một mảnh cho bạn để mời bạn chơi cùng."
+    },
+    "en": {
+      "question": "How could you play with a new classmate who speaks another language or is shy about talking?",
+      "answer": "I could smile, point to the puzzle, and show how to play. Then I'd offer a piece so my classmate could join in."
+    }
+  },
+  {
+    "id": "interview-049",
+    "level": 3,
+    "vi": {
+      "question": "Giả sử nhà bị mất điện vào buổi tối khi cả nhà đang sinh hoạt, con có thể nghĩ ra những trò chơi hoặc cách sinh hoạt nào không cần điện?",
+      "answer": "Con có thể kể chuyện, chơi đoán từ hoặc hát cùng cả nhà. Nếu tối quá, con nhờ người lớn bật đèn pin."
+    },
+    "en": {
+      "question": "If the power goes out in the evening, what games or activities could your family do without electricity?",
+      "answer": "My family could tell stories, play a guessing game, or sing together. If it's too dark, I'd ask a grown-up for a flashlight."
+    }
+  },
+  {
+    "id": "interview-050",
+    "level": 3,
+    "vi": {
+      "question": "Nếu con biết một bạn làm điều chưa đúng (ví dụ xé giấy vở hoặc vứt rác bừa bãi), con sẽ nhắc bạn thế nào để bạn không tự ái?",
+      "answer": "Con sẽ nói nhỏ: Giấy vụn mình bỏ vào thùng rác nhé. Mình giúp bạn nhặt một ít."
+    },
+    "en": {
+      "question": "How would you politely remind a friend who is tearing paper or littering that they should stop?",
+      "answer": "I'd say quietly, “Let's put the paper scraps in the bin. I can help you pick some up.”"
+    }
+  },
+  {
+    "id": "interview-051",
+    "level": 3,
+    "vi": {
+      "question": "Khi con rất muốn phát biểu ý kiến nhưng cô giáo chưa gọi đến lượt con, con cần làm gì để giữ trật tự và vẫn thể hiện sự hào hứng?",
+      "answer": "Con giơ tay và đợi cô gọi. Trong lúc chờ, con nghe bạn nói và nhớ một từ chính để khỏi quên ý của mình."
+    },
+    "en": {
+      "question": "What can you do if you are eager to share an idea but the teacher has not called on you yet?",
+      "answer": "I'd raise my hand and wait to be called. While I wait, I can listen to my classmates and remember one word that helps me recall my idea."
+    }
+  },
+  {
+    "id": "interview-052",
+    "level": 3,
+    "vi": {
+      "question": "Nếu con được giao chuẩn bị một tiết mục nhỏ cho lớp trong 5 phút nhưng không có đạo cụ gì cả, con sẽ biểu diễn gì?",
+      "answer": "Con sẽ kể chuyện Thỏ và Rùa bằng hai giọng khác nhau. Con có thể dùng tay để làm động tác chạy và bò chậm."
+    },
+    "en": {
+      "question": "If you had five minutes to prepare a short performance with no props, what would you do?",
+      "answer": "I'd tell the story of the tortoise and the hare using two voices. I could use my hands to show running and moving slowly."
+    }
+  },
+  {
+    "id": "interview-053",
+    "level": 3,
+    "vi": {
+      "question": "Giả sử con và bạn cùng muốn làm đội trưởng của một trò chơi, có những cách công bằng nào để chọn ra người làm đội trưởng?",
+      "answer": "Hai bạn có thể oẳn tù tì hoặc bốc thăm. Nếu chơi hai lượt, mỗi bạn có thể làm đội trưởng một lượt."
+    },
+    "en": {
+      "question": "If you and a friend both want to be team captain, what are some fair ways to choose?",
+      "answer": "We could play rock, paper, scissors or draw names. If we play two rounds, each of us could be captain for one round."
+    }
+  },
+  {
+    "id": "interview-054",
+    "level": 3,
+    "vi": {
+      "question": "Khi con nhận ra mình đã hiểu nhầm ý của một người bạn và lỡ nói lời chưa hay, con sẽ sửa sai như thế nào?",
+      "answer": "Con sẽ nói: Mình xin lỗi vì đã nói như vậy. Mình đã hiểu nhầm. Bạn có thể nói lại để mình nghe rõ hơn không?"
+    },
+    "en": {
+      "question": "What would you do if you misunderstood a friend's words and said something unkind?",
+      "answer": "I'd say, “I'm sorry I said that. I misunderstood you. Could you tell me again so I can listen more carefully?”"
+    }
+  },
+  {
+    "id": "interview-055",
+    "level": 3,
+    "vi": {
+      "question": "Nếu trời đột ngột đổ mưa to khi con đang ở sân trường và không mang áo mưa, con sẽ làm gì?",
+      "answer": "Con sẽ vào chỗ có mái che gần nhất theo hướng dẫn của thầy cô. Con đi cẩn thận để không trượt rồi đợi mưa bớt."
+    },
+    "en": {
+      "question": "What would you do if it suddenly started raining hard while you were in the schoolyard without a raincoat?",
+      "answer": "I'd go to a nearby covered area and follow the teacher's directions. I'd walk carefully so I didn't slip, then wait for the rain to ease."
+    }
+  },
+  {
+    "id": "interview-056",
+    "level": 3,
+    "vi": {
+      "question": "Khi học một kỹ năng mới (như đi xe đạp hoặc buộc dây giày) mà thử 3 lần vẫn chưa được, con sẽ thay đổi cách làm thế nào?",
+      "answer": "Con sẽ nghỉ một chút rồi chia việc thành từng bước nhỏ. Khi tập buộc dây giày, con có thể nhờ người lớn làm chậm bước con đang vướng."
+    },
+    "en": {
+      "question": "If you try a new skill three times and still cannot do it, what would you change?",
+      "answer": "I'd take a short break and try one small step at a time. If I were learning to tie my shoes, I'd ask a grown-up to show me the tricky step slowly."
+    }
+  },
+  {
+    "id": "interview-057",
+    "level": 3,
+    "vi": {
+      "question": "Nếu trong bữa ăn có một món con chưa từng ăn bao giờ và trông hơi lạ, con sẽ làm gì?",
+      "answer": "Con hỏi đó là món gì và có những gì bên trong. Nếu người lớn nói món đó an toàn cho con, con có thể thử một miếng nhỏ."
+    },
+    "en": {
+      "question": "What would you do if you were served a food you have never tried and it looked unusual?",
+      "answer": "I'd ask what it was and what it was made from. If a grown-up said it was safe for me to eat, I could try a small bite."
+    }
+  },
+  {
+    "id": "interview-058",
+    "level": 3,
+    "vi": {
+      "question": "Giả sử con chỉ có 10 phút để dọn dẹp một căn phòng đang bừa bộn đồ chơi và sách vở, con sẽ dọn thứ gì trước, thứ gì sau?",
+      "answer": "Con dọn đồ chắn lối đi trước để khỏi vấp. Sau đó con bỏ đồ chơi vào giỏ và xếp sách lên kệ."
+    },
+    "en": {
+      "question": "If you had ten minutes to tidy a room full of toys and books, what would you put away first and last?",
+      "answer": "I would clear the walkway first so no one trips. Then I'd put the toys in a basket and the books on the shelf."
+    }
+  },
+  {
+    "id": "interview-059",
+    "level": 3,
+    "vi": {
+      "question": "Khi một người lạ mặt đến cổng trường nói rằng \"Bố mẹ nhờ cô/chú đón con về\", con sẽ phản ứng thế nào?",
+      "answer": "Con sẽ ở lại trong khu vực trường và nói ngay với thầy cô. Con chỉ đi khi thầy cô xác nhận theo quy định đón con."
+    },
+    "en": {
+      "question": "What would you do if a stranger at the school gate said your parents had sent them to pick you up?",
+      "answer": "I'd stay inside the school grounds and tell my teacher right away. I'd only leave once the school had checked who was allowed to pick me up."
+    }
+  },
+  {
+    "id": "interview-060",
+    "level": 3,
+    "vi": {
+      "question": "Nếu con được phép thay đổi một quy định nhỏ ở trường mầm non để lớp học vui hơn, con sẽ đề xuất điều gì?",
+      "answer": "Con muốn mỗi thứ Sáu có vài phút để một bạn chọn bài hát cho cả lớp. Mỗi tuần đổi bạn để ai cũng có lượt."
+    },
+    "en": {
+      "question": "If you could change one small rule at preschool to make class more fun, what would you suggest?",
+      "answer": "I'd let one person choose a song for the class on Fridays. We would take turns each week so everyone got a chance."
+    }
+  },
+  {
+    "id": "interview-061",
+    "level": 4,
+    "vi": {
+      "question": "Có 3 chiếc hộp đóng kín: một hộp đựng toàn kẹo, một hộp đựng toàn bánh, và một hộp đựng lẫn cả bánh và kẹo. Tất cả các nhãn dán bên ngoài đều bị dán sai. Nếu chỉ được mở 1 hộp và lấy ra đúng 1 món mà không nhìn vào trong, làm sao con biết chắc bên trong từng hộp có gì?",
+      "answer": "Con lấy một món từ hộp ghi Bánh và kẹo. Hộp đó chỉ có một loại. Nếu lấy ra kẹo, hộp ấy toàn kẹo, hộp ghi Bánh là hộp trộn, còn hộp ghi Kẹo toàn bánh. Nếu lấy ra bánh, con làm ngược lại."
+    },
+    "en": {
+      "question": "Three closed boxes contain only candy, only cookies, or a mix of both. All three labels are wrong. You may take one item from one box without looking inside. How can you work out what is in every box?",
+      "answer": "I'd pick one item from the box labeled “Candy and Cookies.” It can only hold one kind. If I pull out candy, that box is all candy, the “Cookies” box is mixed, and the “Candy” box is all cookies. If I pull out a cookie, I use the same reasoning the other way around."
+    }
+  },
+  {
+    "id": "interview-062",
+    "level": 4,
+    "vi": {
+      "question": "Con hãy kể tiếp một câu chuyện ngắn bắt đầu bằng câu: \"Sáng hôm ấy, chiếc đồng hồ treo tường trong lớp bỗng nhiên chạy ngược kim...\"",
+      "answer": "Cả lớp nhìn lên và nghe tiếng chuông báo giờ ra chơi lần nữa. Con hỏi cô có phải đồng hồ muốn chúng con thêm một lượt chơi không. Cô cười rồi nhờ cả lớp tìm xem kim nào bị lỏng."
+    },
+    "en": {
+      "question": "Finish a short story that begins, “That morning, the classroom clock suddenly started running backward…”",
+      "answer": "Everyone looked up and heard the recess bell ring again. I asked the teacher if the clock wanted us to have another recess. She laughed and asked us to see which hand had come loose."
+    }
+  },
+  {
+    "id": "interview-063",
+    "level": 4,
+    "vi": {
+      "question": "Nếu tất cả các loài vật trên Trái Đất đều biết nói tiếng người trong một ngày, theo con loài vật nào sẽ phàn nàn với con người nhiều nhất và phàn nàn về điều gì?",
+      "answer": "Con nghĩ rùa biển sẽ nói nhiều nhất. Bạn ấy có thể bảo: Xin đừng để túi nhựa trôi xuống biển vì chúng con dễ nhầm là thức ăn."
+    },
+    "en": {
+      "question": "If all the animals on Earth could talk for one day, which animal do you think would complain to people the most? What would it say?",
+      "answer": "I think a sea turtle would have the most to say. It might tell us, “Please keep plastic bags out of the ocean. We can mistake them for food.”"
+    }
+  },
+  {
+    "id": "interview-064",
+    "level": 4,
+    "vi": {
+      "question": "Có một con sông nhỏ: một con cáo, một con gà và một bao thóc cần qua sông trên một chiếc thuyền nhỏ chỉ chở được người lái thuyền và thêm 1 thứ mỗi lần. Nếu để cáo ở lại với gà thì cáo ăn thịt gà; để gà ở lại với thóc thì gà ăn hết thóc. Con hãy tìm cách đưa cả ba qua sông an toàn.",
+      "answer": "Con chở gà qua rồi quay về một mình. Con chở cáo qua và chở gà về. Con chở thóc qua để lại với cáo, quay về một mình, rồi sang lần cuối với gà."
+    },
+    "en": {
+      "question": "A fox, a chicken, and a sack of grain need to cross a river. The small boat holds its driver and only one of them at a time. You cannot leave the fox with the chicken or the chicken with the grain. How can you get all three across?",
+      "answer": "I'd take the chicken over, then come back alone. I'd take the fox over and bring the chicken back. I'd take the grain over to the fox, come back alone, and take the chicken across again."
+    }
+  },
+  {
+    "id": "interview-065",
+    "level": 4,
+    "vi": {
+      "question": "Theo con, thứ gì càng chia sẻ cho nhiều người thì mình lại càng có nhiều hơn? Hãy giải thích suy nghĩ của con.",
+      "answer": "Con nghĩ đó là kiến thức. Khi con chỉ bạn cách gấp thuyền giấy, con phải nhớ từng bước. Có khi bạn còn chỉ cho con một cách gấp mới."
+    },
+    "en": {
+      "question": "What is something you can have more of when you share it with others? Explain your idea.",
+      "answer": "I think it could be knowledge. When I teach a friend to fold a paper boat, I remember the steps better. My friend might even show me a new way to fold it."
+    }
+  },
+  {
+    "id": "interview-066",
+    "level": 4,
+    "vi": {
+      "question": "Nếu con là kiến trúc sư thiết kế một ngôi trường tiểu học trong mơ cho các bạn nhỏ, ngôi trường đó sẽ có những khu vực đặc biệt nào?",
+      "answer": "Con sẽ làm một thư viện có chỗ ngồi mềm, một vườn để trồng rau và một phòng lắp ráp để cả lớp cùng thử ý tưởng."
+    },
+    "en": {
+      "question": "If you designed your dream elementary school, what special places would you build for children?",
+      "answer": "I'd make a library with soft seats, a garden for growing vegetables, and a workshop where the class could build and try out ideas together."
+    }
+  },
+  {
+    "id": "interview-067",
+    "level": 4,
+    "vi": {
+      "question": "Giả sử con chỉ được mang theo 3 đồ vật lên một hòn đảo hoang trong 3 ngày (không tính quần áo đang mặc), con sẽ chọn những gì và giải thích tác dụng của từng món.",
+      "answer": "Con chọn nước sạch để uống, một tấm bạt để che nắng mưa và một chiếc còi để báo hiệu nếu thấy người tới giúp."
+    },
+    "en": {
+      "question": "If you could bring only three things to a desert island for three days, besides the clothes you are wearing, what would you bring? Explain each choice.",
+      "answer": "I'd bring clean water to drink, a tarp to protect me from sun and rain, and a whistle to signal if someone came to help."
+    }
+  },
+  {
+    "id": "interview-068",
+    "level": 4,
+    "vi": {
+      "question": "Tại sao một chiếc tàu thủy bằng sắt rất nặng lại nổi được trên mặt nước, trong khi một hòn sỏi nhỏ bé lại chìm xuống đáy?",
+      "answer": "Con tàu có thân rỗng chứa nhiều không khí. Hình dáng của nó đẩy ra đủ nước để nước nâng tàu lên. Viên sỏi đặc và nhỏ nên nước không đẩy lên đủ để giữ nó nổi."
+    },
+    "en": {
+      "question": "Why does a heavy steel ship float while a small pebble sinks?",
+      "answer": "A ship has a hollow hull filled with air. Its shape pushes aside enough water to lift it. A pebble is solid and small, so the water cannot push up hard enough to keep it floating."
+    }
+  },
+  {
+    "id": "interview-069",
+    "level": 4,
+    "vi": {
+      "question": "Con hãy tìm 3 công dụng hoàn toàn mới cho một chiếc chai nhựa rỗng thay vì vứt vào thùng rác.",
+      "answer": "Con có thể làm bình tưới cây, làm chậu ươm hạt hoặc cho một ít hạt khô vào để làm nhạc cụ lắc. Nếu cần cắt chai, con nhờ người lớn."
+    },
+    "en": {
+      "question": "What are three new ways you could use an empty plastic bottle instead of throwing it away?",
+      "answer": "I could turn it into a watering bottle, a planter for seeds, or a shaker with a few dry seeds inside. I'd ask a grown-up for help if it needed cutting."
+    }
+  },
+  {
+    "id": "interview-070",
+    "level": 4,
+    "vi": {
+      "question": "Nếu con có một cỗ máy thời gian chỉ đi được đến tương lai 10 năm sau (khi con 16 tuổi), con đoán lúc đó mình đang làm gì và muốn nhắn nhủ điều gì cho chính mình?",
+      "answer": "Con nghĩ lúc đó con đang học ở trường và vẫn thích vẽ. Con sẽ nhắn: Hãy giữ những bức tranh cũ để nhớ mình đã tiến bộ thế nào."
+    },
+    "en": {
+      "question": "If a time machine took you ten years into the future, when you are sixteen, what might you be doing? What would you tell your older self?",
+      "answer": "I think I'd be at school and still enjoying drawing. I'd tell myself, “Keep your old pictures so you can see how much you've learned.”"
+    }
+  },
+  {
+    "id": "interview-071",
+    "level": 4,
+    "vi": {
+      "question": "Trong một cuộc chạy đua, nếu con vượt qua người đang chạy ở vị trí thứ hai thì lúc này con đang đứng ở vị trí thứ mấy? Vì sao?",
+      "answer": "Con đứng thứ hai. Con vừa lấy vị trí của người thứ hai, còn người dẫn đầu vẫn ở trước con."
+    },
+    "en": {
+      "question": "In a race, you pass the runner in second place. What place are you in now? Why?",
+      "answer": "I'm in second place. I took the second runner's place, and the person in first is still ahead of me."
+    }
+  },
+  {
+    "id": "interview-072",
+    "level": 4,
+    "vi": {
+      "question": "Nếu không có điện thoại, tivi hay máy tính trong suốt một tuần, cuộc sống của gia đình con sẽ thay đổi như thế nào?",
+      "answer": "Cả nhà có thể chơi cờ hoặc đọc truyện cùng nhau nhiều hơn. Để hẹn gặp người khác, con nghĩ bố mẹ sẽ phải thống nhất giờ và chỗ gặp trước."
+    },
+    "en": {
+      "question": "How would life at home change if your family had no phones, TVs, or computers for a whole week?",
+      "answer": "We might play board games or read stories together more often. If we wanted to meet someone, my parents would probably agree on a time and place in advance."
+    }
+  },
+  {
+    "id": "interview-073",
+    "level": 4,
+    "vi": {
+      "question": "Con hãy giải thích cho một người bạn ngoài hành tinh hiểu \"tình bạn\" là gì mà không dùng từ \"yêu\" hay \"thích\".",
+      "answer": "Tình bạn là khi hai người muốn dành thời gian cho nhau, nghe nhau nói và giúp nhau lúc gặp khó khăn."
+    },
+    "en": {
+      "question": "Explain friendship to an alien without using the words “love” or “like.”",
+      "answer": "Friendship is when two people spend time together, listen to each other, and help each other when things get hard."
+    }
+  },
+  {
+    "id": "interview-074",
+    "level": 4,
+    "vi": {
+      "question": "Có 3 người bạn An, Bình, Chi mặc áo màu đỏ, xanh, vàng. Biết An không mặc áo đỏ, Bình không mặc áo đỏ và cũng không mặc áo vàng. Hỏi mỗi bạn mặc áo màu gì?",
+      "answer": "Bình mặc áo xanh vì không mặc đỏ hay vàng. An không mặc đỏ nên mặc vàng. Chi mặc màu còn lại là đỏ."
+    },
+    "en": {
+      "question": "An, Bình, and Chi each wear a different shirt color: red, blue, or yellow. An does not wear red. Bình wears neither red nor yellow. What color does each person wear?",
+      "answer": "Bình wears blue because he wears neither red nor yellow. An cannot wear red, so An wears yellow. Chi wears red, the remaining color."
+    }
+  },
+  {
+    "id": "interview-075",
+    "level": 4,
+    "vi": {
+      "question": "Nếu con được tạo ra một ngày lễ mới cho trẻ em trên toàn thế giới, ngày lễ đó tên là gì và mọi người sẽ làm gì vào ngày đó?",
+      "answer": "Con sẽ gọi là Ngày Đổi Truyện. Mỗi bạn mang một quyển sách đã đọc để đổi với bạn khác và kể vì sao mình nhớ câu chuyện đó."
+    },
+    "en": {
+      "question": "If you could invent a new holiday for children everywhere, what would you name it and how would people celebrate?",
+      "answer": "I'd call it Story Swap Day. Everyone could bring a book they've read, swap it with someone, and say what they remember about the story."
+    }
+  },
+  {
+    "id": "interview-076",
+    "level": 4,
+    "vi": {
+      "question": "Tại sao sách giấy vẫn rất quan trọng ngay cả khi con người đã có máy tính và điện thoại thông minh?",
+      "answer": "Sách giấy đọc được khi không có điện hoặc mạng. Con có thể lật lại một trang tranh nhanh và đưa sách cho bạn mượn."
+    },
+    "en": {
+      "question": "Why are paper books still important when we have computers and phones?",
+      "answer": "We can read paper books without electricity or the internet. I can flip back to a picture quickly or lend the book to a friend."
+    }
+  },
+  {
+    "id": "interview-077",
+    "level": 4,
+    "vi": {
+      "question": "Nếu một ngày Trái Đất không còn trọng lực (mọi thứ đều bay lơ lửng), việc ăn uống và đi học của con sẽ gặp những khó khăn gì?",
+      "answer": "Thức ăn và nước có thể trôi khỏi bát, còn con khó bước vì chân không chạm đất. Con sẽ cần hộp kín và cách giữ mình gần sàn."
+    },
+    "en": {
+      "question": "If Earth suddenly had no gravity and things floated around, what would make eating and going to school difficult?",
+      "answer": "Food and water could float out of my bowl, and walking would be hard without my feet on the ground. I'd need closed containers and a way to stay near the floor."
+    }
+  },
+  {
+    "id": "interview-078",
+    "level": 4,
+    "vi": {
+      "question": "Con hãy kể một câu chuyện ngược lại với truyện cổ tích quen thuộc (ví dụ: Cô bé Quàng Khăn Đỏ thông minh giúp chó sói trở thành bạn tốt).",
+      "answer": "Cô bé thấy sói đi lạc và đang đói. Cô đứng ở chỗ an toàn, gọi bà ra giúp, rồi cả hai chỉ đường cho sói. Lần sau, sói dẫn những bạn nhỏ bị lạc về đường mòn."
+    },
+    "en": {
+      "question": "Tell a fairy tale with a twist. For example, what if Little Red Riding Hood helped the wolf become a good friend?",
+      "answer": "Little Red Riding Hood saw that the wolf was lost and hungry. She stayed somewhere safe, called Grandma, and they showed the wolf the way. The next time, the wolf helped lost children find the path."
+    }
+  },
+  {
+    "id": "interview-079",
+    "level": 4,
+    "vi": {
+      "question": "Làm thế nào để đo chiều dài của chiếc bàn này nếu trong tay con không có thước kẻ mà chỉ có một sợi dây hoặc gang tay của con?",
+      "answer": "Con kéo dây từ đầu này đến đầu kia rồi đánh dấu độ dài trên dây. Hoặc con đặt từng gang tay nối nhau từ mép bàn và đếm để biết bàn dài khoảng bao nhiêu gang."
+    },
+    "en": {
+      "question": "How could you measure this table if you only had a piece of string or could use your hand span?",
+      "answer": "I could stretch the string from one end to the other and mark that length. Or I could put one hand span after another along the edge and count to get an estimate."
+    }
+  },
+  {
+    "id": "interview-080",
+    "level": 4,
+    "vi": {
+      "question": "Theo con, một người thông minh khác với một người chăm chỉ ở điểm nào? Con muốn mình có phẩm chất nào hơn?",
+      "answer": "Thông minh có thể giúp con tìm ra cách làm nhanh. Chăm chỉ giúp con luyện đến khi làm được. Con chọn chăm chỉ vì con có thể tập mỗi ngày."
+    },
+    "en": {
+      "question": "How is being clever different from being hard-working? Which quality would you choose for yourself?",
+      "answer": "Being clever can help me think of a solution quickly. Working hard helps me practice until I can do it. I'd choose hard work because I can practice every day."
+    }
+  },
+  {
+    "id": "interview-081",
+    "level": 5,
+    "vi": {
+      "question": "Nhiều bạn cho rằng học giỏi là phải luôn đứng nhất lớp, còn một số bạn khác nghĩ học giỏi là mỗi ngày đều tiến bộ hơn chính mình hôm qua. Con đồng ý với ý kiến nào hơn? Vì sao?",
+      "answer": "Con đồng ý với việc tiến bộ mỗi ngày. Hôm qua con chỉ đọc được một dòng, hôm nay con đọc được hai dòng. Con muốn biết mình đã học thêm được gì."
+    },
+    "en": {
+      "question": "Some children say learning well means always coming first. Others say it means improving a little every day. Which idea do you agree with? Why?",
+      "answer": "I agree with getting a little better each day. Yesterday I could read one line, and today I can read two. I want to notice what I've learned."
+    }
+  },
+  {
+    "id": "interview-082",
+    "level": 5,
+    "vi": {
+      "question": "Nếu được chọn giữa việc làm một việc rất dễ để chắc chắn được khen và làm một việc rất khó có thể thất bại nhưng học được nhiều điều mới, con sẽ chọn việc nào?",
+      "answer": "Con chọn việc khó nếu con có thời gian thử. Con sẽ bắt đầu bằng phần nhỏ và nhờ giúp nếu bị mắc. Dù chưa làm xong, con có thể biết thêm một cách làm."
+    },
+    "en": {
+      "question": "Would you choose something easy that will surely earn praise, or something hard that you might fail at but could teach you a lot?",
+      "answer": "I'd choose the hard thing if I had time to try. I'd start with a small part and ask for help if I got stuck. Even if I didn't finish, I could learn a new way to do it."
+    }
+  },
+  {
+    "id": "interview-083",
+    "level": 5,
+    "vi": {
+      "question": "Theo con, thế nào là một lời nói dối vô hại và khi nào thì tuyệt đối không được nói dối?",
+      "answer": "Con nghĩ giữ kín món quà sinh nhật để bạn bất ngờ là khác với giấu một việc gây hại. Nếu ai đó bị thương hoặc có điều làm con thấy không an toàn, con nên nói thật với người lớn tin cậy."
+    },
+    "en": {
+      "question": "What do you think a harmless lie is? When is it especially important to tell the truth?",
+      "answer": "Keeping a birthday gift a surprise is different from hiding something that hurt someone. If someone is hurt or something feels unsafe, I should tell a trusted grown-up what happened."
+    }
+  },
+  {
+    "id": "interview-084",
+    "level": 5,
+    "vi": {
+      "question": "Nếu một người bạn thân nhờ con che giấu một lỗi sai nghiêm trọng (ví dụ bạn làm hỏng đồ của lớp), con sẽ chọn bảo vệ bạn hay nói thật với cô giáo? Con làm cách nào để vẫn giữ được tình bạn?",
+      "answer": "Con sẽ rủ bạn cùng nói với cô và giúp bạn sửa nếu có thể. Con sẽ nói riêng với bạn vì con vẫn muốn làm bạn và muốn mọi người an toàn."
+    },
+    "en": {
+      "question": "If a close friend asked you to hide a serious mistake, such as breaking classroom equipment, what would you do? How would you stay friends?",
+      "answer": "I'd offer to tell the teacher together and help fix what we could. I'd talk to my friend privately because I still want to be friends and want everyone to be safe."
+    }
+  },
+  {
+    "id": "interview-085",
+    "level": 5,
+    "vi": {
+      "question": "Con nghĩ điều gì làm nên một lớp học hạnh phúc: cơ sở vật chất đẹp, nhiều đồ chơi hay sự tôn trọng lẫn nhau giữa thầy cô và học sinh?",
+      "answer": "Con chọn sự tôn trọng. Khi cô và các bạn lắng nghe nhau, con thấy an tâm để hỏi bài và dám thử dù có thể sai."
+    },
+    "en": {
+      "question": "What makes a classroom happy: a beautiful room, lots of toys, or teachers and students treating each other with respect?",
+      "answer": "I'd choose respect. When teachers and classmates listen to each other, I feel safe asking questions and trying things even if I might make a mistake."
+    }
+  },
+  {
+    "id": "interview-086",
+    "level": 5,
+    "vi": {
+      "question": "Khi con đưa ra một ý kiến đúng nhưng tất cả các bạn trong nhóm đều không đồng ý, con sẽ làm thế nào để bảo vệ ý kiến của mình một cách lịch sự?",
+      "answer": "Con sẽ nghe vì sao các bạn nghĩ khác. Rồi con nói: Mình nghĩ thế này vì có ví dụ này. Tụi mình thử cả hai cách xem sao nhé?"
+    },
+    "en": {
+      "question": "If you think your idea is right but everyone in your group disagrees, how can you explain it politely?",
+      "answer": "I'd listen to why they disagree. Then I'd say, “Here's why I think this, and here's an example. Could we try both ways and see what happens?”"
+    }
+  },
+  {
+    "id": "interview-087",
+    "level": 5,
+    "vi": {
+      "question": "Theo con, trẻ em 6 tuổi có thể làm được những hành động cụ thể nào để bảo vệ môi trường sống xung quanh mình?",
+      "answer": "Con có thể mang bình nước dùng lại, tắt đèn khi ra khỏi phòng và bỏ rác đúng chỗ. Con có thể nhắc cả nhà dùng vừa đủ nước."
+    },
+    "en": {
+      "question": "What are some things six-year-olds can do to protect the environment around them?",
+      "answer": "I can carry a reusable water bottle, turn off lights when I leave a room, and put litter in the bin. I can remind my family to use only the water we need."
+    }
+  },
+  {
+    "id": "interview-088",
+    "level": 5,
+    "vi": {
+      "question": "Nếu hôm nay con chưa đạt được học bổng như mong muốn, con sẽ nghĩ gì về buổi phỏng vấn này và bước tiếp theo của con là gì?",
+      "answer": "Con sẽ hơi buồn, nhưng con đã có dịp tập nói trước người lạ. Con sẽ nhớ một câu mình trả lời tốt và luyện lại câu mình còn lúng túng."
+    },
+    "en": {
+      "question": "If you do not get the scholarship you hoped for, how will you think about this interview, and what will you do next?",
+      "answer": "I'd feel a little sad, but I got to practice speaking to new people. I'd remember one answer I felt good about and practice a question that was hard for me."
+    }
+  },
+  {
+    "id": "interview-089",
+    "level": 5,
+    "vi": {
+      "question": "Ngược lại, nếu con được trao học bổng vào lớp 1, theo con học bổng đó mang lại trách nhiệm gì cho con đối với bản thân, gia đình và nhà trường?",
+      "answer": "Con sẽ cố gắng học đều và kể cho gia đình nghe khi cần giúp. Ở trường, con sẽ giữ lời hứa và chia sẻ những gì mình biết với bạn."
+    },
+    "en": {
+      "question": "If you receive a first-grade scholarship, what responsibilities do you think it brings to you, your family, and your school?",
+      "answer": "I'd try to learn a little each day and tell my family when I needed help. At school, I would keep my promises and share what I know with classmates."
+    }
+  },
+  {
+    "id": "interview-090",
+    "level": 5,
+    "vi": {
+      "question": "Giữa việc được người lớn làm giúp mọi thứ để kết quả thật đẹp và tự mình làm dù kết quả chưa hoàn hảo, con chọn cách nào? Vì sao?",
+      "answer": "Con muốn tự làm. Tấm thiệp có thể hơi lệch nhưng con biết mình đã làm được. Nếu vướng một bước, con sẽ nhờ người lớn chỉ cách."
+    },
+    "en": {
+      "question": "Would you let a grown-up do everything so it looks perfect, or do it yourself even if it is not perfect? Why?",
+      "answer": "I'd do it myself. My card might come out a little crooked, but I'd know I made it. If I got stuck on one step, I'd ask a grown-up to show me how."
+    }
+  },
+  {
+    "id": "interview-091",
+    "level": 5,
+    "vi": {
+      "question": "Con hãy kể về một lần con mắc lỗi hoặc thất bại và bài học quý giá nhất con rút ra từ lần đó.",
+      "answer": "Con từng trồng cây mà ngày nào cũng tưới rất nhiều nên cây yếu đi. Con học được rằng phải xem đất có khô rồi mới tưới."
+    },
+    "en": {
+      "question": "Tell us about a time you made a mistake or failed at something. What was the most important thing you learned?",
+      "answer": "I once watered my plant so much every day that it began to droop. I learned to check whether the soil was dry before watering it."
+    }
+  },
+  {
+    "id": "interview-092",
+    "level": 5,
+    "vi": {
+      "question": "Theo con, tại sao ở trường học lại cần có những quy tắc chung? Nếu không có quy tắc nào cả thì điều gì sẽ xảy ra?",
+      "answer": "Quy tắc giúp mọi người biết cách học và chơi an toàn. Nếu ai cũng chạy ở hành lang, các bạn có thể va vào nhau và bị đau."
+    },
+    "en": {
+      "question": "Why does a school need rules for everyone? What might happen with no rules at all?",
+      "answer": "Rules help everyone learn and play safely. If everyone ran in the hallway, people might bump into each other and get hurt."
+    }
+  },
+  {
+    "id": "interview-093",
+    "level": 5,
+    "vi": {
+      "question": "Nếu con có cơ hội phỏng vấn ngược lại các thầy cô trong hội đồng tuyển sinh hôm nay, con sẽ đặt câu hỏi gì để hiểu hơn về ngôi trường này?",
+      "answer": "Con muốn hỏi: Ở trường mình, các bạn lớp một làm gì khi chưa hiểu bài? Con cũng muốn hỏi lớp có giờ đọc truyện chung không."
+    },
+    "en": {
+      "question": "If you could interview the teachers on the admissions panel, what would you ask to learn more about this school?",
+      "answer": "I'd ask, “What do first graders do when they don't understand something?” I'd also ask if the class reads stories together."
+    }
+  },
+  {
+    "id": "interview-094",
+    "level": 5,
+    "vi": {
+      "question": "Con nghĩ phẩm chất nào quan trọng nhất đối với một học sinh lớp 1: sự tò mò ham học hỏi, lòng tốt bụng hay tính kỷ luật? Hãy bảo vệ lựa chọn của con.",
+      "answer": "Con chọn lòng tốt. Khi thấy bạn chưa hiểu cách chơi, con có thể chỉ bạn một lượt. Như vậy cả nhóm đều có thể chơi cùng nhau."
+    },
+    "en": {
+      "question": "Which matters most for a first grader: curiosity, kindness, or self-discipline? Explain your choice.",
+      "answer": "I'd choose kindness. If someone doesn't know how to play, I can show them one round. Then everyone can join in."
+    }
+  },
+  {
+    "id": "interview-095",
+    "level": 5,
+    "vi": {
+      "question": "Khi gặp một vấn đề chưa từng biết câu trả lời, con thường tự tìm hiểu bằng những cách nào trước khi hỏi người lớn?",
+      "answer": "Con đọc lại câu hỏi, nhìn kỹ hình nếu có và thử vẽ ra giấy. Nếu vẫn bí, con sẽ nói với người lớn con đã thử những gì."
+    },
+    "en": {
+      "question": "When you do not know the answer to a new problem, what do you try before asking a grown-up?",
+      "answer": "I read the question again, look at any pictures, and try drawing it. If I'm still stuck, I tell a grown-up what I've already tried."
+    }
+  },
+  {
+    "id": "interview-096",
+    "level": 5,
+    "vi": {
+      "question": "Con hãy mô tả bản thân mình bằng 3 tính từ và đưa ra một ví dụ thực tế cho mỗi tính từ đó.",
+      "answer": "Con tò mò vì hay hỏi tại sao lá đổi màu. Con kiên nhẫn vì tập buộc dây giày nhiều lần. Con biết quan tâm vì con từng giúp bạn nhặt bút."
+    },
+    "en": {
+      "question": "Describe yourself using three adjectives and give a real example for each one.",
+      "answer": "I'm curious because I ask why leaves change color. I'm patient because I kept practicing how to tie my shoes. I'm caring because I helped a friend pick up their pencils."
+    }
+  },
+  {
+    "id": "interview-097",
+    "level": 5,
+    "vi": {
+      "question": "Nếu được gửi một thông điệp ngắn gọn tới các bạn nhỏ sắp bước vào lớp 1 giống như con, con sẽ nhắn nhủ điều gì?",
+      "answer": "Nếu thấy hồi hộp vào ngày đầu, bạn cứ thử chào một bạn và hỏi cô khi chưa biết làm. Mỗi ngày mình sẽ quen thêm một chút."
+    },
+    "en": {
+      "question": "What short message would you send to other children about to start first grade?",
+      "answer": "If you feel nervous on the first day, try saying hello to someone and ask the teacher when you need help. It will feel a little more familiar each day."
+    }
+  },
+  {
+    "id": "interview-098",
+    "level": 5,
+    "vi": {
+      "question": "Theo con, sự khác biệt giữa \"nghe lời\" và \"hiểu chuyện\" là gì?",
+      "answer": "Làm theo lời là cất bút khi cô nhắc. Hiểu chuyện là biết cất bút giúp bạn khác có chỗ làm việc, nên con tự cất ngay cả khi cô chưa nhắc."
+    },
+    "en": {
+      "question": "What is the difference between doing as you are told and understanding why it matters?",
+      "answer": "Doing as I'm told is putting my pencils away when the teacher asks. Understanding why is knowing it leaves space for others, so I put them away even before she asks."
+    }
+  },
+  {
+    "id": "interview-099",
+    "level": 5,
+    "vi": {
+      "question": "Trong cuộc sống hằng ngày, điều gì khiến con cảm thấy biết ơn nhất nhưng đôi khi mọi người dễ quên mất?",
+      "answer": "Con biết ơn vì ngày nào nhà cũng có nước sạch. Con có nước uống khi khát và có thể rửa tay trước bữa ăn."
+    },
+    "en": {
+      "question": "What everyday thing are you grateful for that people sometimes forget to notice?",
+      "answer": "I'm thankful that we have clean water every day. I can drink when I'm thirsty and wash my hands before meals."
+    }
+  },
+  {
+    "id": "interview-100",
+    "level": 5,
+    "vi": {
+      "question": "Nếu chỉ có 30 giây cuối cùng để thuyết phục hội đồng tuyển sinh rằng con xứng đáng nhận suất học bổng này, con sẽ nói điều gì?",
+      "answer": "Con rất muốn học ở đây vì con thích tìm hiểu điều mới. Khi gặp việc khó, con thử từng bước và hỏi khi cần. Nếu nhận được học bổng, con sẽ cố gắng học và giúp các bạn trong lớp."
+    },
+    "en": {
+      "question": "If you had just thirty seconds to tell the admissions panel why you should receive the scholarship, what would you say?",
+      "answer": "I'd love to learn here because I enjoy finding out new things. When something is hard, I try one step at a time and ask for help when I need it. If I receive the scholarship, I'll do my best and help my classmates."
+    }
+  }
+]
