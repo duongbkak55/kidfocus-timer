@@ -1,0 +1,143 @@
+# Kế hoạch port KidFocusTimer lên iOS
+
+Phạm vi của tài liệu này: **giai đoạn I1** (khảo sát + nền tảng) trong thư mục `ios/`.
+Nguồn tham chiếu: app Android `app/src/main/java/com/kidfocus/timer/**`, `shared/learning/`,
+`docs/LEARNING_HUB.md`, `docs/ARCHITECTURE.md`, `docs/AI_AND_SUBSCRIPTIONS.md`, `functions/`.
+
+> Không sửa code Android/web/functions trong quá trình port. Mọi thay đổi iOS chỉ nằm trong
+> `ios/` và tài liệu này.
+
+---
+
+## 1. Tổng quan kiến trúc hiện tại (Android + dùng chung)
+
+| Lớp | Công nghệ hiện tại | Ghi chú |
+|---|---|---|
+| App Android | Kotlin + Jetpack Compose + Room (schema v8) + DataStore + Hilt, minSdk 26 / targetSdk 36, package `com.kidfocusstudio.timer` | 178 file Kotlin, 89 test (JUnit4/Robolectric) |
+| Learning Hub | Nội dung canonical ở `shared/learning/www` (PWA thuần), Android đóng gói thành assets và serve qua `WebViewAssetLoader` tại `https://appassets.androidplatform.net` | Bridge JSON thuần không phụ thuộc Android — **tái sử dụng nguyên trên iOS bằng WKWebView** |
+| Web app | Preact + Vite PWA (`web/`), Firebase JS SDK, guest localStorage | không ảnh hưởng port iOS |
+| Cloud Functions | Node 22, region `asia-southeast1` (`functions/`): `aiChat` + quota, `schedule*` (AI import/advise), RevenueCat webhook, account deletion, web push (`push.js`, cron 15 phút) | **backend tái sử dụng nguyên**, iOS gọi qua Firebase Functions SDK (callable) |
+| Firebase | Auth (anonymous + account), Firestore sync v2 (per-doc LWW, tombstones, migration lease), Remote Config, App Check, FCM | cần tạo **iOS app trong Firebase project hiện có** + `GoogleService-Info.plist` |
+| Billing/AI gate | RevenueCat (Android SDK key `goog_…`), entitlement `premium`, Remote Config `ai_enabled`, quota 10 câu/ngày free | iOS dùng RevenueCat iOS SDK + **iOS API key mới** |
+| Contract dùng chung | `shared/contract/rules.js` + fixtures, `shared/sync/sync-v2.js` (chuẩn sync v2 chạy cả web lẫn Android) | iOS phải implement đúng contract này (xem `SCHEMA_VERSIONING.md`) |
+
+Các mảng tính năng Android chính (điểm neo file):
+
+- **Timer Pomodoro + foreground service**: `domain/model/TimerState|TimerPhase|TimerSettings|FocusTimePolicy|EarlyFocusCompletion`, `service/TimerService.kt`, `ui/screens/FocusScreen|BreakScreen|CelebrationScreen`, `ui/viewmodel/TimerViewModel.kt`.
+- **Lịch sinh hoạt (scheduled tasks) + báo thức**: `domain/model/ScheduledTask`, `data/schedule/*` (Room store, JSON cloud), `alarm/AlarmScheduler|TaskAlarmReceiver|BootReceiver|ExactAlarmPermission` (`SCHEDULE_EXACT_ALARM`, `setExactAndAllowWhileIdle`), `ui/screens/Schedule*|DailyScheduleScreen|QuickScheduleScreen|TodayActivityScreen`.
+- **Smart Schedule (AI)**: `domain/schedule/*` (Advisor/Plan/Timeline/Draft thuần logic), `data/remote/ScheduleAiApi|OciRestClient|ScheduleImageProcessor`, `ui/screens/SmartScheduleScreen`, `ui/viewmodel/SmartScheduleViewModel`, Functions `schedule*.js`. Gồm cả **kế hoạch “dời giờ ngủ/dậy từng 15 phút / 3 ngày”** (`SchedulePlan`).
+- **Routines (thói quen có deadline)**: `data/database/Routine*`, `domain/model/RoutineModels.kt`, `service/RoutineAlarm*|RoutineNotificationManager`, `ui/screens/Routine*`.
+- **Day log (nhật ký thực tế)**: `domain/daylog/*`, `data/daylog/*`, `ui/screens/DayLog*`.
+- **Learning Hub + Tuduy + Interview**: `ui/screens/LearningScreens|InterviewScreens`, `ui/learning/*` (WebView host, `InterviewRecorder` = MediaRecorder, `LearningTtsController` = android TTS, `InterviewSpeechPlayer`), `data/repository/LearningRepository|InterviewRepository|InterviewQuestionLoader`, nội dung `shared/learning/www` (gồm `interview-questions.json` 100 câu, `tuduy/`).
+- **Hồ sơ bé + độ tuổi**: `ChildProfileEntity`, `domain/model/AgeBand` (wire id `2-3, 4-5, 5-6, l1, l2, l3`).
+- **Parent PIN / parental gate**: SHA-256 hex trong DataStore (`SettingsDataStore.verifyPin/sha256Hex`), `PinEntryScreen`, `ParentSession` — trên iOS lưu **Keychain**.
+- **Onboarding**: `ui/screens/OnboardingScreen.kt` + `ChildProfileScreens`.
+- **Đồng bộ cloud**: `data/cloud/*` (Firebase Auth, Firestore sync v2, migration lease, owner gate), `data/datastore/SettingsDataStore` (settings LWW lên `users/{uid}/sync/settings`).
+- **AI chat**: `ui/screens/AiChatScreen`, `data/remote/GeminiApi|AiErrorMapper|OciRestClient` — app không bao giờ giữ secret, gọi callable `aiChat` (quota trong Firestore transaction).
+- **Thông báo**: `POST_NOTIFICATIONS`, exact alarm, boot receiver, routine reminders (cả server-side `sendRoutineReminders` qua web push).
+- **Khác**: theme (`AppTheme`), lịch sử focus (`FocusHistory`), `childlog` (lock-screen child log), keep-screen-on, calm mode, ảnh lịch (`ScheduleImageProcessor`), celebration.
+
+---
+
+## 2. Bản đồ tính năng Android → iOS
+
+| Tính năng Android | tương đương iOS đề xuất | Tái sử dụng nguyên | Ghi chú / rủi ro |
+|---|---|---|---|
+| Jetpack Compose UI | **SwiftUI** (iOS 17+, String Catalog cho vi/en) | — | đổi toàn bộ UI; giữ nguyên tên màn hình để map test |
+| Room (schema v8) | **SwiftData** (iOS 17+) hoặc SQLite thuần; đề xuất SwiftData + migration plan riêng | schema/rule ở `shared/contract` | Room→SwiftData không có sẵn; cần viết migration từ dữ liệu Android nếu cần chuyển máy (thực ra mỗi máy một bản cài đặt, sync qua cloud nên không cần migrate local) |
+| DataStore (settings, PIN hash, scenarios) | **SwiftData/UserDefaults + Keychain** (PIN SHA-256 hex lưu Keychain, không bao giờ ghi plaintext) | — | Keychain cho mục nhạy cảm (PIN); còn lại SwiftData |
+| AlarmManager + `SCHEDULE_EXACT_ALARM` + `setExactAndAllowWhileIdle` + BootReceiver | **UserNotifications local notifications** (pending tối đa **64**), hoặc `UNCalendarNotificationTrigger`; không có “exact alarm” guarantee; khi app foreground lại thì reconciliation theo timestamp | — | iOS không guarantee deliver đúng giây; giải pháp: đặt thông báo gần giờ + tính lại phần còn lại của timer khi app mở lại (timestamp-based), xem mục 3 |
+| Foreground service chạy timer (`TimerService`, `FOREGROUND_SERVICE_SPECIAL_USE`) | **không có foreground service tương đương**; dùng local notification + `BGTaskScheduler` (`BGAppRefreshTask`/`BGProcessingTask`) để reschedule; màn hình sáng khi chạy bằng `idleTimerDisabled` | — | timer chạy nền bị suspend sau ~phút; phải “bù giờ” khi active lại |
+| `POST_NOTIFICATIONS` runtime permission | `UNUserNotificationCenter.requestAuthorization` | — | bắt buộc trước iOS 12+; badge/sound tuỳ chọn |
+| WebView + `WebViewAssetLoader` (`https://appassets.androidplatform.net`) | **WKWebView** nạp `loadFileURL` từ folder `www` (bundle từ `shared/learning/www`), chặn navigation ngoài thư mục bằng `WKNavigationDelegate` | `shared/learning/www` **nguyên**, bridge cùng tên (`KidFocusNative`/`KidFocusHost`) | xem `ios/KidFocus/Sources/KidFocus/LearningHubBridge.swift` (I1 đã làm skeleton) |
+| `android.speech.tts` (`LearningTtsController`) | **AVSpeechSynthesizer** (voice `vi-VN`) | — | `installVoice` trên iOS mở Settings thay vì VoiceInstaller |
+| MediaRecorder (`InterviewRecorder`) | **AVAudioRecorder** + `AVAudioSession` (category `.playAndRecord`) | — | cần `NSMicrophoneUsageDescription` (đã có trong Info.plist) |
+| Speech-to-text phỏng vấn (`data/remote/InterviewSpeechClient`) | gọi cùng endpoint qua Functions, hoặc `SFSpeechRecognizer` (on-device, cần quyền) — quyết định ở I6 | endpoint Functions giữ nguyên | — |
+| Firebase Auth/Firestore/App Check/FCM | **Firebase iOS SDK** (Swift Package `FirebaseAuth`, `FirebaseFirestore`, `FirebaseFunctions`, `FirebaseMessaging`, `FirebaseAppCheck`) | project Firebase hiện tại, rules Firestore giữ nguyên | cần tạo iOS app trong Firebase console + `GoogleService-Info.plist` (chủ dự án) |
+| Sync v2 (LWW, tombstones) | port `shared/sync/sync-v2.js` + `shared/contract/rules.js` sang Swift (đã có bản Kotlin `SyncV2Model.kt` để đối chiếu) | contract + fixtures dùng chung | test golden bằng fixtures trong `shared/contract/fixtures` |
+| RevenueCat Android (`goog_…`) | **RevenueCat iOS SDK**, cùng entitlement `premium`, product Apple tạo trong App Store Connect | entitlement/product map ở server (webhook) giữ nguyên | cần **iOS public SDK key** mới + product trên App Store Connect |
+| AI chat/quota | gọi callable `aiChat` qua `FirebaseFunctions` (giống Android), quota server-side giữ nguyên | Functions `index.js` nguyên | không bao giờ bundle secret trong app iOS |
+| Remote Config (`ai_enabled`, quota…) | Firebase Remote Config iOS SDK, cùng default trong `remoteconfig.template.json` | template giữ nguyên | — |
+| Push (web push + FCM) | **APNs qua FCM** (FirebaseMessaging tự động), local notification cho alarm client-side | `push.js` server-side giữ nguyên | cần bật APNs trong Xcode + Firebase console |
+| Onboarding / child profiles / age band | SwiftUI screens mới; `AgeBand` wire id giữ nguyên (`2-3…l3`) — đã port trong `KidFocusCore` | — | — |
+| Exact alarm permission UI (`ExactAlarmPermission`) | iOS **không cần và không có** quyền tương đương; thay bằng giải thích “thông báo có thể trễ vài giây” + cài đặt “Thông báo quan trọng (Time Sensitive)” nếu cần | — | khác biệt cần truyền thông cho phụ huynh |
+| Lock-screen child log (`childlog/`, `allowLockScreenChildLog`) | **App Clips hoặc Widget (WidgetKit)** để log nhanh không mở app | — | quyết định ở I4; Widget cần dữ liệu shared qua App Group |
+| Ảnh lịch (`ScheduleImageProcessor`, crop dialog) | PhotosUI + SwiftUI crop hoặc `PHPicker` | — | lưu ảnh trong App Group container nếu widget đọc được |
+| Store listing / Kids Category | App Store Connect (app mới), nếu chọn **Kids Category**: parental gate bắt buộc trước subscription/link ngoài, khai báo third-party SDK + child data | `docs/LEARNING_HUB.md` mục Store release | xem mục 5 |
+
+### Đã port xong ở I1 (xem `ios/KidFocusCore`)
+
+- Model cơ bản: `TaskType` (đủ 24 loại + ngày mặc định theo Calendar), `TaskCategory`, `TimerPhase`, `TimerState`, `TimerSettings`, `AppTheme`, `AgeBand`, `ScheduledTask`, `FocusSession` (từ `SessionEntity`), `FocusTimePolicy`, `EarlyFocusCompletion`.
+- Smart Schedule thuần logic: `DayCodec` + `ScheduleIds`, `ScheduleAnchors`/`Block`/`ScheduleThresholds`, `SchedulePlan` (kế hoạch từng bước 15 phút), `ScheduleChange`/`Finding`/`RuleId`/`Severity`, `ScheduleAdvisor.advise` (11 rule, trừ 3 rule từ day log — xem lưu ý bên dưới), `intervalsForDay`, `ScheduleTimeline`, `ScheduleDraft` + `DraftItem` + `ScheduleDraftMapper` (parse/validate/merge/warnings), `ScheduleJson` (anchors map/JSON), `SchedulePlanJson`.
+- Interview: `InterviewQuestion`/`InterviewQuestionBank` (parse `interview-questions.json`, `draw`), `InterviewScenario`/`InterviewScenarioCodec`, helper (`interviewLevelStars`, `pickPraiseIndex`, 4 lời khen tiếng Việt).
+- Test: port tương ứng 13 suite / **84 test** từ `app/src/test` (`TimerStateTest`, `FocusTimePolicyTest`, `AgeBandTest`, `EarlyFocusCompletionTest`, `DayCodecTest`, `ScheduleAnchorsMapTest`, `SchedulePlanTest`, `ScheduleTimelineTest`, `ScheduleAdvisorTest`, `ScheduleDraftTest`, `InterviewQuestionBankTest`, `InterviewScenarioCodecTest`, `InterviewUiHelpersTest`) — `swift test` xanh 84/84.
+- Lưu ý: `ScheduleAdvisor.advise` bản Android còn cộng thêm finding từ `ActualScheduleAdvisor` (day log: `BED_DRIFT`, `TASK_OVERRUN`, `OFTEN_SKIPPED`). Bản iOS I1 chưa port day log nên chưa có 3 rule này; với `actualEntries` rỗng thì kết quả y hệt Android (đủ các ca test). Port day log ở I4.
+
+---
+
+## 3. Rủi ro khác biệt nền tảng quan trọng
+
+1. **Không có exact alarm & foreground service trên iOS.**
+   - Local notification pending tối đa **64** (Android không giới hạn như vậy) → cần chiến lược gộp: chỉ đặt thông báo cho các task trong N ngày tới, reschedule khi app active hoặc qua `BGTaskScheduler` (processing/fetch).
+   - iOS có thể deliver trễ hoặc không đánh thức màn hình đúng giây (đặc biệt khi app bị kill). Giải pháp đề xuất: lưu `phaseStartedAt`/`deadline` theo timestamp; mỗi lần app foreground hoặc nhận notification, tính lại thời gian còn lại (`TimerState` port đã giữ nguyên ngữ nghĩa `remainingSeconds`), rồi cập nhật UI. Phần “đánh thức” vẫn bằng local notification + âm thanh.
+   - `SCHEDULE_EXACT_ALARM` và `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` không tồn tại trên iOS — không cần port permission UI đó.
+2. **Timer nền bị suspend.** Foreground service Android không có tương đương; dùng `idleTimerDisabled` khi app mở + notification khi app nền + reconciliation khi mở lại. Cân nhắc `Audio` background mode nếu muốn giữ app sống khi phát nhạc đồng hành (chưa cần ở I1–I3).
+3. **WKWebView khác WebViewAssetLoader.** Android serve bằng domain ảo; iOS nạp `file://` từ bundle folder `www` + chặn navigation ngoài thư mục (`decidePolicyFor` → cancel). Service worker của PWA chỉ đăng ký ở chế độ standalone — giữ nguyên hành vi trong `shared/learning/www`.
+4. **Keychain cho PIN**: SHA-256 hex y hệt Android để dữ liệu cloud (`users/{uid}/sync/settings`) tương thích; lưu trong Keychain với `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
+5. **StoreKit/RevenueCat**: subscription trên iOS phải qua App Store Connect; nếu phát hành category **Kids**, mọi entry point subscription/link ngoài phải đi qua parental gate (đã có ở Android — port sang iOS), và phải khai báo quyền riêng tư trẻ em + third-party SDK (Firebase, RevenueCat) trong App Privacy.
+6. **iPad & orientation (ITMS-90474)**: nếu hỗ trợ iPad thì hoặc khai báo đủ 4 orientation (`UISupportedInterfaceOrientations~ipad`, đã làm trong `ios/KidFocus/Resources/Info.plist`) hoặc bật `UIRequiresFullScreen=true`. Đã chọn đủ 4 hướng.
+7. **APNs & push**: cần bật trong Xcode (target Signing & Capabilities → Push Notifications) và upload key trong Firebase console; server-side `push.js` giữ nguyên.
+8. **App Check**: đăng ký iOS app trong Firebase App Check (DeviceCheck) trước khi bật `enforceAppCheck=true`.
+9. **Đồng bộ múi giờ/ngày**: logic lịch dùng `CalendarDate`/`ClockTime` thuần ngày (port từ `java.time`) để tránh trôi nửa đêm — đã làm trong `KidFocusCore`.
+
+---
+
+## 4. Chia giai đoạn I1…I7 với tiêu chí xong
+
+| Giai đoạn | Nội dung | Tiêu chí xong |
+|---|---|---|
+| **I1 — Nền tảng (đây)** | Kế hoạch này; `ios/KidFocusCore` (model + Smart Schedule thuần + interview codec, 84 test); `ios/KidFocus` skeleton SwiftUI + Learning Hub host WKWebView + `project.yml` + Info.plist; `ios/README.md` | `swift build`/`swift test` xanh trong `ios/KidFocusCore`; app sources typecheck với iOS SDK; tài liệu được duyệt |
+| **I2 — Project chạy được & Learning Hub hoàn chỉnh** | Chủ dự án cài XcodeGen (hoặc tạo project tay trong Xcode) rồi `xcodegen generate`; build app bằng Xcode 26 + iOS 26 SDK; bridge đủ message (`ready/screenChanged/profileChanged/learningResult/tuduyStoreChanged/speak/stopSpeech/installVoice`), back, config; String Catalog vi/en | app chạy trên simulator, mở được Learning Hub từ `shared/learning/www`, bridge 2 chiều hoạt động, chặn navigation ngoài được |
+| **I3 — Timer + thông báo + dữ liệu cơ bản** | SwiftData schema (tasks, sessions, settings, profiles); timer engine port từ `TimerViewModel`/`TimerService` (timestamp-based); UserNotifications schedule/cancel, 64-limit, BGTask reschedule; onboarding + PIN Keychain + parental gate | timer chạy/pause/finish đúng khi app foreground; notification đúng giờ xấp xỉ; PIN khoá cài đặt; test core xanh |
+| **I4 — Lịch sinh hoạt + Smart Schedule UI + routines + day log** | CRUD tasks/anchors, `ScheduleDraft` import từ Functions `schedule*`, `ScheduleAdvisor` UI, `SchedulePlan` áp từng bước; routines + completions; day log (kéo theo 3 rule còn lại của advisor) | màn Smart Schedule hoạt động như Android; advisor đủ 14 rule; golden test contract pass |
+| **I5 — Cloud sync** | Firebase iOS app + `GoogleService-Info.plist`, Auth anonymous, Firestore sync v2 port (`shared/sync/sync-v2.js`), learning attempts upload, FCM/APNs | đồng bộ 2 thiết bị iOS/Android cùng tài khoản; golden fixtures sync pass |
+| **I6 — Premium + AI + phỏng vấn** | RevenueCat iOS SDK + entitlement `premium`; `aiChat` callable + quota UI; màn phỏng vấn (AVAudioRecorder, AVSpeechSynthesizer, STT, scenario từ `InterviewScenarioCodec`, bank 100 câu) | mua premium chặn/mở đúng; AI chat trong quota; phỏng vấn ghi âm + phát lại + TTS hoạt động |
+| **I7 — Hoàn thiện phát hành** | iPad layout, accessibility (VoiceOver), localization đầy đủ, Kids Category review, TestFlight (cần team), privacy nutrition labels | build release archive (khi có team), TestFlight beta, checklist `docs/RELEASE_CHECKLIST.md` mở rộng cho iOS |
+
+Quy tắc chung mỗi giai đoạn: không sửa code Android/web/functions; `swift test` trong `ios/KidFocusCore` luôn xanh; app iOS build được bằng Xcode của chủ dự án.
+
+---
+
+## 5. Danh sách việc CHỦ DỰ ÁN phải làm (blocker ngoài code)
+
+1. **Apple Developer team** (paid) + set `DEVELOPMENT_TEAM` trong `ios/KidFocus/project.yml` (hiện để trống). Trên máy dev: `sudo xcode-select -s /Applications/Xcode.app` (chủ dự án tự chạy; agent không được sudo).
+2. **Bundle ID thật**: hiện dùng placeholder `com.kidfocusstudio.timer` — cần xác nhận và đăng ký trên developer.apple.com (kèm Associated Domains nếu dùng universal links sau này, Push Notifications, App Groups cho widget, Background Modes).
+3. **App Store Connect**: tạo app mới cho iOS, cấu hình product `kidfocus_premium:monthly`/`kidfocus_premium:annual` (khớp RevenueCat), privacy details (Kids Category nếu chọn), TestFlight.
+4. **Firebase console**: tạo **iOS app** trong project `kid-focus-app` hiện có, tải `GoogleService-Info.plist` về (đặt cạnh project iOS, KHÔNG commit nếu chứa secret — thực ra file này an toàn để commit theo chuẩn Firebase nhưng theo chính sách repo hiện tại thì chủ dự án quyết định), bật APNs (Auth Key), đăng ký App Check (DeviceCheck) cho iOS app, thêm iOS bundle ID vào Firebase Auth allowed apps.
+5. **RevenueCat dashboard**: tạo **iOS public SDK key** (`appl_…`) và gắn product App Store Connect vào offering `default` (cùng entitlement `premium`).
+6. **Công cụ build**: cài **XcodeGen** (`brew install xcodegen`) hoặc tạo project tay trong Xcode rồi trỏ đúng `Sources/`, `Resources/`, folder `www`; chọn Xcode 26 làm active (`xcode-select`). Không archive/ký/TestFlight ở giai đoạn này.
+7. **Dung lượng đĩa**: máy hiện còn ~4 GB; trước mỗi build lớn kiểm tra `df -h /` (quy ước < 1 GB thì dừng). Cân nhắc dọn Xcode caches cũ / simulator runtime cũ (chủ dự án tự thực hiện, không xoá file của agent).
+8. **Quyết định chính sách**: có phát hành iPad không (đã khai báo đủ 4 orientation), có chọn Kids Category không, có dùng on-device STT (`SFSpeechRecognizer`) hay tiếp tục dùng endpoint server cho chấm điểm phỏng vấn.
+
+---
+
+## 6. Cấu trúc thư mục iOS (đã tạo ở I1)
+
+```
+ios/
+├── README.md                     # cách build/test, trạng thái, blocker
+├── KidFocusCore/                 # Swift Package thuần (Foundation only) — build/test bằng swift CLI
+│   ├── Package.swift             # tools 6.0, Swift 6 mode, platforms macOS 14 / iOS 17
+│   ├── Sources/KidFocusCore/
+│   │   ├── Core/                 # CalendarDate, ClockTime, DayOfWeek, SeededRandom, takeUtf16
+│   │   ├── Models/               # TaskType, TaskCategory, TimerPhase/State/Settings, AppTheme, AgeBand,
+│   │   │                         # ScheduledTask, FocusSession, FocusTimePolicy, EarlyFocusCompletion
+│   │   ├── Schedule/             # DayCodec, ScheduleIds, ScheduleAnchors, SchedulePlan, ScheduleChange,
+│   │   │                         # ScheduleAdvisor, ScheduleTimeline, ScheduleDraft(+Mapper), ScheduleJson, SchedulePlanJson
+│   │   └── Interview/            # InterviewQuestion(+Bank), InterviewScenario(+Codec), InterviewUiHelpers
+│   └── Tests/KidFocusCoreTests/  # 13 suite / 84 test port từ app/src/test (Swift Testing)
+└── KidFocus/                     # app SwiftUI (chưa build thành .app ở I1 — cần XcodeGen/Xcode)
+    ├── project.yml               # cấu hình XcodeGen (bundle id placeholder, team để trống)
+    ├── Sources/KidFocus/         # KidFocusApp, LearningHubView, LearningHubBridge, LearningNativeConfig
+    └── Resources/                # Info.plist (micro vi, orientation iPad đủ 4), Localizable.xcstrings
+```

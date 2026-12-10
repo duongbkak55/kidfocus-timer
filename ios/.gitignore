@@ -1,0 +1,2 @@
+# Build artifacts của SwiftPM (do agent tạo bằng swift build/test, không commit)
+.build/

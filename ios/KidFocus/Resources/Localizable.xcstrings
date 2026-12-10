@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "vi",
+  "strings" : {
+    "app.name" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "KidFocus" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "KidFocus" } }
+      }
+    },
+    "learning.hub.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Learning Hub" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Góc học tập" } }
+      }
+    },
+    "learning.hub.loading" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Loading learning content…" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Đang tải nội dung học tập…" } }
+      }
+    },
+    "learning.hub.blockedNavigation" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This link is blocked inside KidFocus." } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Liên kết này bị chặn trong KidFocus." } }
+      }
+    }
+  },
+  "version" : { "major" : 1, "minor" : 0 }
+}
