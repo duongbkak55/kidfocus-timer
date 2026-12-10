@@ -36,9 +36,14 @@ final class InterviewPracticeModel: NSObject {
     var lastRecordingURL: URL?
 
     @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
+    @ObservationIgnored private var speechPlayer: AVAudioPlayer?
+    @ObservationIgnored private var ttsTask: Task<Void, Never>?
+    @ObservationIgnored private var ttsCache: [String: Data] = [:]
     @ObservationIgnored private var recorder: AVAudioRecorder?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var store: AppStore
+
+    private static let interviewTtsURL = URL(string: "https://api.kidfocus.134-185-83-168.sslip.io/api/interviewTts")!
 
     init(store: AppStore) {
         self.store = store
@@ -101,20 +106,105 @@ final class InterviewPracticeModel: NSObject {
         }
     }
 
-    // MARK: TTS (AVSpeechSynthesizer — port LearningTtsController)
+    // MARK: TTS (ưu tiên giọng trẻ em / neural từ OCI /api/interviewTts giống Android, fallback AVSpeechSynthesizer)
 
-    func speak(_ text: String, isAnswer: Bool = false) {
+    func speak(_ text: String, questionId: String? = nil, isAnswer: Bool = false) {
         guard !text.isEmpty else { return }
+        stopSpeaking()
+        mood = .speaking
+        isSpeaking = true
+
+        guard let qid = questionId, !qid.isEmpty else {
+            speakOffline(text, isAnswer: isAnswer)
+            return
+        }
+
+        let currentLocale = locale
+        let cacheKey = "\(qid)|\(currentLocale)|\(isAnswer ? "answer" : "question")"
+        if let cached = ttsCache[cacheKey] {
+            playTtsAudio(cached, fallbackText: text, isAnswer: isAnswer)
+            return
+        }
+
+        ttsTask = Task {
+            do {
+                let data = try await Self.fetchInterviewTts(questionId: qid, locale: currentLocale, isAnswer: isAnswer)
+                guard !Task.isCancelled else { return }
+                ttsCache[cacheKey] = data
+                playTtsAudio(data, fallbackText: text, isAnswer: isAnswer)
+            } catch {
+                guard !Task.isCancelled else { return }
+                speakOffline(text, isAnswer: isAnswer)
+            }
+        }
+    }
+
+    private nonisolated static func fetchInterviewTts(questionId: String, locale: String, isAnswer: Bool) async throws -> Data {
+        var req = URLRequest(url: interviewTtsURL)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 18
+        req.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
+        let payload: [String: String] = [
+            "locale": locale,
+            "kind": isAnswer ? "answer" : "question",
+            "questionId": questionId,
+        ]
+        req.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let contentType = http.value(forHTTPHeaderField: "Content-Type")?.lowercased(),
+              contentType.contains("audio"),
+              !data.isEmpty,
+              data.count <= 512 * 1024 else {
+            throw URLError(.badServerResponse)
+        }
+        return data
+    }
+
+    private func playTtsAudio(_ data: Data, fallbackText: String, isAnswer: Bool) {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default)
+            try session.setActive(true)
+            let audioPlayer = try AVAudioPlayer(data: data)
+            speechPlayer = audioPlayer
+            audioPlayer.prepareToPlay()
+            audioPlayer.play()
+            isSpeaking = true
+            mood = .speaking
+            ttsTask = Task {
+                while speechPlayer?.isPlaying == true {
+                    try? await Task.sleep(nanoseconds: 120_000_000)
+                }
+                guard !Task.isCancelled else { return }
+                isSpeaking = false
+                if !isRecording, !celebrating { mood = .happy }
+            }
+        } catch {
+            speakOffline(fallbackText, isAnswer: isAnswer)
+        }
+    }
+
+    private func speakOffline(_ text: String, isAnswer: Bool) {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default)
+        try? session.setActive(true)
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: locale == localeEn ? "en-US" : "vi-VN")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-        utterance.pitchMultiplier = isAnswer ? 0.9 : 1.0
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
+        utterance.pitchMultiplier = isAnswer ? 1.25 : 1.05
         mood = .speaking
         synthesizer.speak(utterance)
     }
 
     func stopSpeaking() {
+        ttsTask?.cancel()
+        ttsTask = nil
+        speechPlayer?.stop()
+        speechPlayer = nil
         synthesizer.stopSpeaking(at: .immediate)
+        isSpeaking = false
     }
 
     // MARK: Ghi âm / phát lại (AVAudioRecorder + AVAudioPlayer)
@@ -409,8 +499,8 @@ struct InterviewPracticeView: View {
                     locale: model.locale,
                     color: Self.pastels[index % Self.pastels.count],
                     showAnswer: Binding(get: { showAnswer[question.id] ?? false }, set: { showAnswer[question.id] = $0 }),
-                    onSpeak: { model.speak(question.text(model.locale).question) },
-                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, isAnswer: true) }
+                    onSpeak: { model.speak(question.text(model.locale).question, questionId: question.id) },
+                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, questionId: question.id, isAnswer: true) }
                 )
             }
         }
@@ -426,8 +516,8 @@ struct InterviewPracticeView: View {
                     locale: model.locale,
                     color: Self.pastels[index % Self.pastels.count],
                     showAnswer: Binding(get: { showAnswer[question.id] ?? false }, set: { showAnswer[question.id] = $0 }),
-                    onSpeak: { model.speak(question.text(model.locale).question) },
-                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, isAnswer: true) }
+                    onSpeak: { model.speak(question.text(model.locale).question, questionId: question.id) },
+                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, questionId: question.id, isAnswer: true) }
                 )
             }
         }
