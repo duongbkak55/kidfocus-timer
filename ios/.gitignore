@@ -1,2 +1,6 @@
 # Build artifacts của SwiftPM (do agent tạo bằng swift build/test, không commit)
 .build/
+# Project do XcodeGen sinh ra — không commit, chỉ commit project.yml
+KidFocus/KidFocus.xcodeproj/
+# DerivedData/build cục bộ của app iOS (xcodebuild -derivedDataPath build/DerivedData)
+KidFocus/build/

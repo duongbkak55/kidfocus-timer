@@ -28,14 +28,16 @@ targets:
   KidFocus:
     type: application
     platform: iOS
+    # XcodeGen 2.49 không có key `resources` ở target — resource đi qua `sources`.
     sources:
       - path: Sources/KidFocus
-    resources:
-      # Learning Hub dùng CHÍNH file shared/learning/www (folder reference, không copy)
-      # để không bao giờ drift với Android/PWA — xem docs/LEARNING_HUB.md.
+      # Learning Hub dùng CHÍNH file shared/learning/www (folder reference tên `www`,
+      # copy nguyên vào bundle thành KidFocus.app/www) để không bao giờ drift với
+      # Android/PWA — xem docs/LEARNING_HUB.md.
       - path: ../../shared/learning/www
         type: folder
         name: www
+      # String Catalog vi/en — XcodeGen tự nhận .xcstrings là resource và để actool compile.
       - path: Resources/Localizable.xcstrings
     dependencies:
       - package: KidFocusCore
@@ -48,6 +50,7 @@ targets:
         INFOPLIST_FILE: Resources/Info.plist
         GENERATE_INFOPLIST_FILE: "NO"
         TARGETED_DEVICE_FAMILY: "1,2" # iPhone + iPad
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # I2: CHƯA cấu hình AppIcon (chưa có Assets.xcassets) để build simulator sạch warning;
+        # thêm asset catalog + AppIcon thật ở I7 trước khi phát hành.
         # iPad phải khai báo đủ 4 orientation (đã ở Info.plist) để tránh lỗi ITMS-90474;
         # hoặc bật UIRequiresFullScreen=true nếu muốn ép toàn màn hình.

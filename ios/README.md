@@ -1,4 +1,4 @@
-# KidFocus — phần iOS (port từ Android, giai đoạn I1)
+# KidFocus — phần iOS (port từ Android, đang ở giai đoạn I2)
 
 Xem kế hoạch đầy đủ ở [docs/IOS_PORT_PLAN.md](../docs/IOS_PORT_PLAN.md).
 
@@ -7,72 +7,124 @@ Xem kế hoạch đầy đủ ở [docs/IOS_PORT_PLAN.md](../docs/IOS_PORT_PLAN.
 ```
 ios/
 ├── KidFocusCore/   Swift Package thuần Swift (Foundation only) — build/test bằng swift CLI
-└── KidFocus/       App SwiftUI tối thiểu (I1: chỉ Learning Hub host bằng WKWebView)
+│   └── Sources/KidFocusCore/Learning/  bridge codec thuần (LearningBridgeCodec) + test
+└── KidFocus/       App SwiftUI: home native placeholder + Learning Hub host WKWebView
+    ├── project.yml            (XcodeGen — KHÔNG commit .xcodeproj sinh ra)
+    ├── Sources/KidFocus/      KidFocusApp, LearningHubView, LearningHubBridge, LearningNativeConfig
+    └── Resources/             Info.plist, Localizable.xcstrings (vi/en)
 ```
 
 ## Build & test phần lõi (`ios/KidFocusCore`)
 
-Yêu cầu: Swift 6.1+ (máy này dùng Command Line Tools 6.1.2). **XCTest không có sẵn với CLT**,
-nên test dùng **Swift Testing** (`import Testing`):
+Không cần sudo hay `xcode-select`; nếu `swift`/`xcrun` không tự nhận Xcode thì gắn
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` vào lệnh:
 
 ```bash
 cd ios/KidFocusCore
-swift build     # build thuần
-swift test      # chạy toàn bộ test
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift test
 ```
 
-Kết quả thật trên máy này (Swift 6.1.2, macOS): `swift build` thành công; `swift test` →
-**84/84 test passed** (13 suite), 0 fail. Danh sách suite port từ `app/src/test`:
-`TimerStateTests`, `FocusTimePolicyTests`, `AgeBandTests`, `EarlyFocusCompletionTests`,
-`DayCodecTests`, `ScheduleAnchorsMapTests`, `SchedulePlanTests`, `ScheduleTimelineTests`,
-`ScheduleAdvisorTests`, `ScheduleDraftTests`, `InterviewQuestionBankTests` (đọc luôn
-`shared/learning/www/interview-questions.json` qua `#filePath`, kỳ vọng đúng 100 câu),
-`InterviewScenarioCodecTests`, `InterviewUiHelpersTests`.
+Kết quả thật (Xcode 26.6 toolchain, Swift 6 mode): **101/101 test passed** (14 suite) — 84 test
+port từ `app/src/test` của I1 + 17 test mới cho `LearningBridgeCodecTests` (parse đủ 9 loại
+message của bridge, cả trường hợp JSON lỗi, và parse kết quả `handleBack` về native).
 
-## App `ios/KidFocus`
+## App `ios/KidFocus` — build thật bằng XcodeGen + xcodebuild (đã xanh ở I2)
 
-- Cấu hình dự án dạng **`project.yml` cho XcodeGen**: chạy `xcodegen generate` trong
-  `ios/KidFocus` (cần cài XcodeGen bằng Homebrew — chủ dự án tự cài). Cách khác: tạo project
-  tay trong Xcode rồi trỏ đúng `Sources/KidFocus`, `Resources/`, và folder `../../shared/learning/www`.
-- App nạp Learning Hub từ **`shared/learning/www`** (folder reference tên `www`, không copy)
-  bằng `WKWebView.loadFileURL`, chặn điều hướng ra ngoài bằng `WKNavigationDelegate`, bridge
-  theo đúng `docs/LEARNING_HUB.md` (`window.KidFocusNative.postMessage` qua
-  `WKScriptMessageHandler` + shim, `window.KidFocusHost.applyConfig/handleBack`).
-- `Info.plist`: `NSMicrophoneUsageDescription` tiếng Việt (luyện phỏng vấn), khai báo đủ
-  **4 orientation cho iPad** (tránh ITMS-90474), `NSUserNotificationsUsageDescription`.
-- Bundle ID đang là **placeholder `com.kidfocusstudio.timer`** — cần chủ dự án xác nhận;
-  `DEVELOPMENT_TEAM` để trống (chưa có team). Không archive/ký/upload.
+XcodeGen 2.49.0 đã có sẵn (`xcodegen`). Không cần sudo: mọi lệnh build/run đều gắn
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (Xcode 26.6, SDK iPhoneSimulator 26.5).
 
-### Trạng thái build thực tế (I1)
+```bash
+cd ios/KidFocus
+xcodegen generate   # sinh KidFocus.xcodeproj (đã .gitignore — chỉ commit project.yml)
 
-- `swift build`/`swift test` cho `KidFocusCore`: **xanh** (xem trên).
-- App `KidFocus`: **chưa build thành .app** trên máy này vì thiếu project Xcode sinh ra
-  (không được cài XcodeGen do giới hạn dung lượng). Đã kiểm chứng phần source bằng
-  typecheck với SDK thật:
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+xcodebuild -project KidFocus.xcodeproj -scheme KidFocus -sdk iphonesimulator \
+  -destination 'platform=iOS Simulator,id=<UDID iPhone 17 Pro>' \
+  -derivedDataPath build/DerivedData build
+# → ** BUILD SUCCEEDED ** (ký ad-hoc "Sign to Run Locally" cho simulator,
+#   DEVELOPMENT_TEAM để trống, CODE_SIGNING không cần team; không archive/upload)
+```
 
-  ```bash
-  XC=/Applications/Xcode.app/Contents/Developer
-  SDK=$XC/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk
-  # 1) build module KidFocusCore cho iOS
-  "$XC/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc" -emit-module -module-name KidFocusCore \
-    -parse-as-library -sdk "$SDK" -target arm64-apple-ios26.0 -swift-version 6 \
-    -emit-module-path /tmp/kfc/KidFocusCore.swiftmodule $(find KidFocusCore/Sources -name '*.swift')
-  # 2) typecheck toàn bộ source app với Swift 6
-  "$XC/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc" -typecheck -parse-as-library \
-    -sdk "$SDK" -target arm64-apple-ios26.0 -swift-version 6 -I /tmp/kfc $(find KidFocus/Sources -name '*.swift')
-  ```
+Đã kiểm chứng trong bundle `build/DerivedData/Build/Products/Debug-iphonesimulator/KidFocus.app`:
+- `www/index.html` (+ `www/tuduy/`, `www/icons/`, …) — folder `shared/learning/www` được copy
+  nguyên vào bundle đúng cấu trúc (folder reference tên `www` trong project.yml);
+- `vi.lproj/Localizable.strings` và `en.lproj/Localizable.strings` — String Catalog compile OK.
 
-  Kết quả: exit 0, **0 error / 0 warning** (Swift 6 mode, iPhoneOS 26.5 SDK, có `import KidFocusCore`).
-  `project.yml` parse OK (YAML), `Info.plist` hợp lệ (`plutil -lint: OK`), `Localizable.xcstrings` JSON hợp lệ.
+Lưu ý: XcodeGen 2.49 **không có key `resources` ở target** (bị warning và bỏ qua) — resource
+phải liệt kê trong `sources` (vd `type: folder` cho `www`, và file `.xcstrings` để XcodeGen
+tự đưa vào phase resource).
 
-## Blocker cần chủ dự án
+**AppIcon**: ở I2 đã bỏ hẳn cấu hình `ASSETCATALOG_COMPILER_APPICON_NAME` (chưa có
+`Assets.xcassets`) để build simulator sạch warning — sẽ thêm asset catalog + AppIcon thật ở
+I7 trước khi phát hành.
 
-1. Apple Developer team + `DEVELOPMENT_TEAM`; `sudo xcode-select -s /Applications/Xcode.app`.
-2. Xác nhận bundle ID thật (thay placeholder `com.kidfocusstudio.timer`).
-3. Tạo iOS app trong Firebase project + `GoogleService-Info.plist`, bật APNs, App Check.
-4. Tạo app trên App Store Connect + product RevenueCat; lấy **iOS SDK key** (`appl_…`).
-5. Cài XcodeGen (brew) hoặc tạo project tay trong Xcode để build app; giải phóng dung lượng
-   đĩa (máy còn ~4 GB; quy ước dừng build nếu `df -h /` < 1 GB).
+### Smoke test trên simulator (đã chạy xong ở I2)
 
-Không port ở I1 (đã ghi trong kế hoạch): timer/alarm UI, Smart Schedule UI, Firebase sync,
-RevenueCat, phỏng vấn UI.
+```bash
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+UDID=7D64A7C4-9DE7-4D1D-9EFC-E7E0CD34A177   # iPhone 17 Pro, iOS 26.5
+APP=ios/KidFocus/build/DerivedData/Build/Products/Debug-iphonesimulator/KidFocus.app
+
+xcrun simctl boot $UDID
+xcrun simctl install $UDID $APP
+# mở thẳng Learning Hub không cần tap (hook DEBUG-only --smoke-open-hub):
+xcrun simctl launch --console-pty $UDID com.kidfocusstudio.timer --smoke-open-hub
+# đọc bridge: phải thấy dòng "[LearningHubBridge] web → native: ready" (DEBUG-only, ghi stderr)
+xcrun simctl io $UDID screenshot /tmp/smoke-hub.png
+xcrun simctl spawn $UDID log show --last 2m --predicate 'process == "KidFocus"'
+xcrun simctl terminate $UDID com.kidfocusstudio.timer
+xcrun simctl uninstall $UDID com.kidfocusstudio.timer
+xcrun simctl shutdown $UDID
+```
+
+Ghi chú: `os.Logger` của app **không persist** trên simulator này (`log show` không thấy) —
+dùng `--console-pty` (PTY ⇒ stdout line-buffered) để đọc bản DEBUG của bridge. Ảnh smoke của
+I2 nằm ở scratchpad: `ios-i2-smoke/smoke-home.png`, `smoke-hub-loaded.png`,
+`smoke-hub-final.png`, `smoke-hub-ready.png`.
+
+Kết quả smoke I2: app boot thành công, màn home native render (String Catalog en/vi hoạt động),
+Learning Hub mở được từ `www` trong bundle và render đầy đủ (không trắng), console nhận
+`web → native: ready`.
+
+## Learning Hub bridge (đủ message như Android ở I2)
+
+- Web → native (`window.KidFocusNative.postMessage`, đúng tên Android):
+  `ready / screenChanged / profileChanged / learningResult / tuduyStoreChanged / speak /
+  stopSpeech / installVoice / openInterview`. Parse thuần ở
+  `KidFocusCore/Learning/LearningBridgeMessage.swift` (`LearningBridgeCodec`, có test), phần
+  WKWebView ở `LearningHubBridge.swift` chỉ việc điều phối (TTS bằng AVSpeechSynthesizer,
+  `installVoice` mở Cài đặt vì iOS không có VoiceInstaller).
+- Native → web: `window.KidFocusHost.applyConfig(...)` (gọi khi web báo `ready` và mỗi lần
+  trang load xong), `window.KidFocusHost.handleBack()` qua `requestBack(completion:)` — nút
+  back native chỉ rời màn khi web trả `'home'` (giống Android; chuỗi trả về có/không có ngoặc
+  kép đều được `LearningBridgeCodec.backReply` xử lý).
+- Chặn điều hướng ra ngoài: `decidePolicyFor` chỉ cho phép file URL nằm trong `www` của
+  bundle (so path bằng `standardizedFileURL`, main frame) — mọi link http/https ngoài đều bị
+  cancel + hiện notice ngắn (chuỗi `learning.hub.blockedNavigation`).
+- `openInterview` ở I2: hiện sheet placeholder "Sắp có" (chuỗi `interview.comingSoon.*`);
+  phỏng vấn thật port ở I6.
+- Message chỉ nhận từ main frame (`message.frameInfo.isMainFrame`) — giữ nguyên review của I1.
+
+## Dung lượng đĩa
+
+Trước mỗi build: `df -h /` — nếu còn < 1.5 GiB thì **dừng và báo** (máy hay transparencia
+APFS nên số đọc dao động; khi đĩa căng, WebProcess của simulator khởi động chậm ~30s).
+Luôn build với `-derivedDataPath build/DerivedData`. Cuối task xoá `ios/KidFocus/build/` và
+`ios/KidFocusCore/.build/` để trả dung lượng (đã .gitignore). Không xoá cache nào khác
+(`~/Library/Developer/...`, DerivedData toàn cục, simulator khác).
+
+## Blocker còn lại (phân loại — xem chi tiết docs/IOS_PORT_PLAN.md mục 5)
+
+- **build-time** (cần để build lên thiết bị thật/archive): Apple Developer team +
+  `DEVELOPMENT_TEAM`; bundle ID thật (hiện placeholder `com.kidfocusstudio.timer`) đăng ký trên
+  developer.apple.com. Simulator build/test thì KHÔNG cần.
+- **chỉ ảnh hưởng tính năng**: Firebase iOS app + `GoogleService-Info.plist` + APNs + App
+  Check; RevenueCat iOS public key (`appl_…`) + product trên App Store Connect; quyết định
+  STT on-device hay qua server (I6).
+- **chỉ ảnh hưởng upload/phát hành**: tạo app trên App Store Connect, TestFlight, Kids
+  Category + privacy labels, AppIcon/asset thật (I7), archive ký thật bằng team.
+- Đã gỡ khỏi blocker: `sudo xcode-select` (không cần — dùng `DEVELOPER_DIR`), cài XcodeGen
+  (đã có sẵn 2.49.0).
+
+Không port ở I2 (theo kế hoạch): timer/alarm, SwiftData, notifications, Smart Schedule UI,
+Firebase sync, RevenueCat, phỏng vấn thật (I3–I6).

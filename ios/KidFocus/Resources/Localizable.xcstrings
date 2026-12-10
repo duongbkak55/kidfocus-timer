@@ -7,6 +7,36 @@
         "vi" : { "stringUnit" : { "state" : "translated", "value" : "KidFocus" } }
       }
     },
+    "nav.back" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Back" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Quay lại" } }
+      }
+    },
+    "common.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Đóng" } }
+      }
+    },
+    "home.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "KidFocus" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "KidFocus" } }
+      }
+    },
+    "home.openHub" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Learning Hub" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Góc học tập" } }
+      }
+    },
+    "home.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pick a section to begin." } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Chọn một mục để bắt đầu." } }
+      }
+    },
     "learning.hub.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Learning Hub" } },
@@ -24,7 +54,19 @@
         "en" : { "stringUnit" : { "state" : "translated", "value" : "This link is blocked inside KidFocus." } },
         "vi" : { "stringUnit" : { "state" : "translated", "value" : "Liên kết này bị chặn trong KidFocus." } }
       }
+    },
+    "interview.comingSoon.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Coming soon" } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Sắp có" } }
+      }
+    },
+    "interview.comingSoon.body" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Interview practice will arrive on iOS in a later update." } },
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Luyện phỏng vấn sẽ có trên iOS ở bản cập nhật sau." } }
+      }
     }
   },
-  "version" : { "major" : 1, "minor" : 0 }
+  "version" : 1
 }

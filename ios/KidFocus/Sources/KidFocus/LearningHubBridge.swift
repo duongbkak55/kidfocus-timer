@@ -1,40 +1,21 @@
 import AVFoundation
 import Foundation
 import KidFocusCore
+import Observation
+import OSLog
 import WebKit
-
-/// Các loại message từ trang web gửi lên native — cùng tên với Android
-/// (`window.KidFocusNative.postMessage`), xem docs/LEARNING_HUB.md.
-enum LearningMessageType: String {
-    case ready
-    case screenChanged
-    case openInterview
-    case profileChanged
-    case tuduyStoreChanged
-    case learningResult
-    case speak
-    case stopSpeech
-    case installVoice
-}
-
-/// Kết quả một lượt học từ Learning Hub (message `learningResult`).
-struct LearningResult {
-    var gameId: String
-    var ageBand: String
-    var score: Int?
-    var totalQuestions: Int?
-    var durationMillis: Int64
-    var completed: Bool
-}
 
 /// Host WKWebView cho Learning Hub.
 ///
 /// Chính sách an toàn tương tự Android (ui/screens/LearningScreens.kt):
 /// - chỉ nạp nội dung local từ bundle (folder `www` = shared/learning/www), không cần mạng;
-/// - chặn mọi điều hướng ra ngoài thư mục nội dung;
+/// - chặn mọi điều hướng ra ngoài thư mục nội dung (kể cả link http/https);
 /// - bridge dùng đúng tên message như Android: `window.KidFocusNative.postMessage(...)` và
 ///   `window.KidFocusHost.applyConfig(...)` / `window.KidFocusHost.handleBack()`.
+///
+/// Parse message thuần nằm ở KidFocusCore (`LearningBridgeCodec`) kèm test.
 @MainActor
+@Observable
 final class LearningHubBridge: NSObject {
 
     // MARK: - Cấu hình có thể thay đổi ở runtime
@@ -56,10 +37,22 @@ final class LearningHubBridge: NSObject {
     var onOpenInterview: () -> Void = {}
     var onTuduyStoreChanged: (String) -> Void = { _ in }
 
-    private let synthesizer = AVSpeechSynthesizer()
-    private var webView: WKWebView?
-    private var allowedDirectory: URL?
-    private var ready = false
+    // MARK: - Trạng thái UI quan sát được (Observable)
+
+    /// Màn hiện tại trong web (web báo qua `screenChanged`), mặc định "home".
+    var currentScreenId = "home"
+    /// true cho tới khi trang load xong lần đầu (dùng cho màn hình chờ).
+    var isLoading = true
+    /// Hiện sheet placeholder "Sắp có" khi web yêu cầu mở phỏng vấn (port thật ở I6).
+    var interviewComingSoon = false
+    /// Hiện thông báo ngắn khi một link bị chặn điều hướng.
+    var showBlockedLinkNotice = false
+
+    @ObservationIgnored private let logger = Logger(subsystem: "com.kidfocusstudio.timer", category: "LearningHub")
+    @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
+    @ObservationIgnored private var webView: WKWebView?
+    @ObservationIgnored private var allowedDirectory: URL?
+    @ObservationIgnored private var ready = false
 
     // MARK: - Khởi tạo WKWebView
 
@@ -92,6 +85,8 @@ final class LearningHubBridge: NSObject {
            FileManager.default.fileExists(atPath: index.path) {
             allowedDirectory = www
             webView.loadFileURL(index, allowingReadAccessTo: www)
+        } else {
+            logger.error("thiếu www/index.html trong bundle — Learning Hub không nạp được")
         }
         return webView
     }
@@ -105,17 +100,26 @@ final class LearningHubBridge: NSObject {
             "if(window.KidFocusHost){window.KidFocusHost.applyConfig(\(json));}"
         )
         // Chế độ lưu trữ cloud cho tuduy chỉ bật khi đã đăng nhập (giống Android).
+        // `onStoreChanged` của web nhận object, postMessage tự stringify cả message.
         let cloudScript = config.signedIn
-            ? "if(window.TuDuyUI){window.TuDuyUI.setCloudMode(function(store){window.KidFocusNative.postMessage(JSON.stringify({type:'tuduyStoreChanged',payload:JSON.parse(store)}));});}"
+            ? "if(window.TuDuyUI){window.TuDuyUI.setCloudMode(function(store){window.KidFocusNative.postMessage(JSON.stringify({type:'tuduyStoreChanged',payload:store}));});}"
             : "if(window.TuDuyUI){window.TuDuyUI.useLocalStore();}"
         webView.evaluateJavaScript(cloudScript)
     }
 
-    /// Back dự đoán được theo màn hình hiện tại (giống handleBack của Android).
-    func handleBack() {
-        webView?.evaluateJavaScript(
+    /// Back dự đoán được theo màn hình hiện tại (giống `handleBack` của Android):
+    /// gọi `window.KidFocusHost.handleBack()` rồi báo kết quả về cho bên gọi —
+    /// chỉ khi web trả 'home' thì native mới được rời màn.
+    func requestBack(completion: @escaping (LearningBackReply) -> Void) {
+        guard let webView else { completion(.home); return }
+        webView.evaluateJavaScript(
             "window.KidFocusHost ? window.KidFocusHost.handleBack() : 'home'"
-        )
+        ) { result, error in
+            if let error {
+                self.logger.error("handleBack lỗi: \(error.localizedDescription, privacy: .public)")
+            }
+            completion(LearningBridgeCodec.backReply(fromEvaluateResult: result))
+        }
     }
 
     // MARK: - Web → native
@@ -124,29 +128,36 @@ final class LearningHubBridge: NSObject {
         _ userContentController: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
-        // Chỉ nhận message từ trang chính (không nhận từ iframe).
+        // Chỉ nhận message từ trang chính (không nhận từ iframe) — như bản Android.
         guard message.frameInfo.isMainFrame, let body = message.body as? String else { return }
         handleMessage(body)
     }
 
     private func handleMessage(_ body: String) {
-        guard let data = body.data(using: .utf8),
-              let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let typeRaw = root["type"] as? String,
-              let type = LearningMessageType(rawValue: typeRaw) else {
+        guard let message = LearningBridgeCodec.parse(body) else {
+            logger.debug("bỏ qua message không hợp lệ: \(body.prefix(120), privacy: .public)")
             return
         }
-        let payload = root["payload"] as? [String: Any] ?? [:]
-        switch type {
+        logger.info("web → native: \(message.typeName, privacy: .public)")
+        #if DEBUG
+        // Chỉ ở DEBUG: ghi ra stderr (unbuffered) để `simctl launch --console` đọc được ngay
+        // khi smoke test — không lọt vào bản Release.
+        FileHandle.standardError.write(Data("[LearningHubBridge] web → native: \(message.typeName)\n".utf8))
+        #endif
+        switch message {
         case .ready:
             ready = true
+            // Trang đã chạy JS và báo ready: bỏ lớp "đang tải" kể cả khi didFinish đến muộn.
+            isLoading = false
             applyConfig()
-        case .screenChanged:
-            onScreenChanged((payload["screenId"] as? String ?? "home").prefix(48).description)
+        case .screenChanged(let screenId):
+            currentScreenId = screenId
+            onScreenChanged(screenId)
         case .openInterview:
+            interviewComingSoon = true
             onOpenInterview()
-        case .profileChanged:
-            let ageBand = AgeBand.normalize(payload["ageBand"] as? String)
+        case .profileChanged(let rawAgeBand):
+            let ageBand = AgeBand.normalize(rawAgeBand)
             config = LearningNativeConfig(
                 ageBand: ageBand,
                 soundEnabled: config.soundEnabled,
@@ -156,34 +167,20 @@ final class LearningHubBridge: NSObject {
                 locale: config.locale
             )
             onAgeBandChanged(ageBand)
-        case .tuduyStoreChanged:
-            if body.count <= 131_072 {
-                onTuduyStoreChanged(body)
+        case .tuduyStoreChanged(let rawPayload):
+            // Giới hạn như Android (131_072 đơn vị UTF-16 của payload).
+            if rawPayload.utf16.count <= LearningBridgeCodec.maxTuduyPayloadLength {
+                onTuduyStoreChanged(rawPayload)
             }
-        case .learningResult:
-            onResult(LearningResult(
-                gameId: payload["gameId"] as? String ?? "unknown",
-                ageBand: payload["ageBand"] as? String ?? AgeBand.defaultId,
-                score: (payload["score"] as? NSNumber)?.intValue,
-                totalQuestions: (payload["totalQuestions"] as? NSNumber)?.intValue,
-                durationMillis: (payload["durationMillis"] as? NSNumber)?.int64Value ?? 0,
-                completed: payload["completed"] as? Bool ?? true
-            ))
-        case .speak:
-            speak(
-                text: payload["text"] as? String ?? "",
-                languageTag: payload["lang"] as? String ?? "vi-VN",
-                fallbackText: (payload["fallbackText"] as? String).flatMap {
-                    $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0
-                },
-                fallbackLanguageTag: payload["fallbackLang"] as? String ?? "en-US",
-                rate: Float((payload["rate"] as? NSNumber)?.doubleValue ?? 0.85),
-                pitch: Float((payload["pitch"] as? NSNumber)?.doubleValue ?? 1.2)
-            )
+        case .learningResult(let result):
+            onResult(result)
+        case .speak(let request):
+            speak(request)
         case .stopSpeech:
             synthesizer.stopSpeaking(at: .immediate)
         case .installVoice:
-            // Android mở VoiceInstaller; iOS không có API tương đương — mở Cài đặt > Spoken Content.
+            // Android mở VoiceInstaller; iOS không có API tương đương — mở Cài đặt để phụ huynh
+            // tự thêm giọng đọc tiếng Việt (Spoken Content).
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 UIApplication.shared.open(url)
             }
@@ -192,20 +189,13 @@ final class LearningHubBridge: NSObject {
 
     // MARK: - TTS (AVSpeechSynthesizer thay cho android.speech.tts)
 
-    private func speak(
-        text: String,
-        languageTag: String,
-        fallbackText: String?,
-        fallbackLanguageTag: String,
-        rate: Float,
-        pitch: Float
-    ) {
-        guard !text.isEmpty else { return }
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: languageTag)
-            ?? (fallbackText != nil ? AVSpeechSynthesisVoice(language: fallbackLanguageTag) : nil)
-        utterance.rate = rate
-        utterance.pitchMultiplier = pitch
+    private func speak(_ request: SpeechRequest) {
+        guard !request.text.isEmpty else { return }
+        let utterance = AVSpeechUtterance(string: request.text)
+        utterance.voice = AVSpeechSynthesisVoice(language: request.languageTag)
+            ?? (request.fallbackText != nil ? AVSpeechSynthesisVoice(language: request.fallbackLanguageTag) : nil)
+        utterance.rate = request.rate
+        utterance.pitchMultiplier = request.pitch
         synthesizer.speak(utterance)
     }
 }
@@ -223,19 +213,49 @@ extension LearningHubBridge: WKScriptMessageHandler, WKNavigationDelegate {
         let allowed: Bool
         if let url, let allowedDirectory {
             // Chỉ cho phép file URL nằm trong thư mục www của bundle (chuẩn hoá để chặn "..").
+            // Mọi link http/https/scheme khác đều bị cancel — không mở trong webview.
             allowed = url.isFileURL
                 && url.standardizedFileURL.path.hasPrefix(allowedDirectory.standardizedFileURL.path + "/")
                 && navigationAction.targetFrame?.isMainFrame == true
         } else {
             allowed = false
         }
+        if !allowed {
+            logger.info(
+                "chặn điều hướng ra ngoài: \(url?.absoluteString ?? "nil", privacy: .public)"
+            )
+            if navigationAction.navigationType == .linkActivated {
+                showBlockedLinkNotice = true
+                Task {
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    showBlockedLinkNotice = false
+                }
+            }
+        }
         decisionHandler(allowed ? .allow : .cancel)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        isLoading = false
         // Trang vừa tải xong: nếu đã báo ready thì áp lại cấu hình native.
         if ready {
             applyConfig()
         }
+        #if DEBUG
+        // Tự kiểm tra bridge chỉ ở DEBUG — không để lọt vào Release.
+        webView.evaluateJavaScript(
+            "JSON.stringify({host:typeof window.KidFocusHost,native:typeof window.KidFocusNative,tuduy:typeof window.TuDuyUI})"
+        ) { result, _ in
+            self.logger.debug("bridge self-check: \(String(describing: result), privacy: .public)")
+        }
+        #endif
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        logger.error("load trang thất bại: \(error.localizedDescription, privacy: .public)")
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        logger.error("load trang bị huỷ: \(error.localizedDescription, privacy: .public)")
     }
 }
