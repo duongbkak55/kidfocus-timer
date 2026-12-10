@@ -3,9 +3,17 @@ import WebKit
 
 /// Màn Learning Hub: host WKWebView nạp `shared/learning/www` (đóng gói thành folder `www`
 /// trong bundle, xem project.yml). Nội dung chỉ chạy local, điều hướng ra ngoài bị chặn.
+/// `openInterview` từ web mở màn luyện phỏng vấn native thật (InterviewPracticeView, I6 offline).
 struct LearningHubView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var bridge = LearningHubBridge()
+    let store: AppStore?
+    var onOpenInterview: (() -> Void)?
+
+    init(store: AppStore? = nil, onOpenInterview: (() -> Void)? = nil) {
+        self.store = store
+        self.onOpenInterview = onOpenInterview
+    }
 
     var body: some View {
         ZStack {
@@ -50,35 +58,19 @@ struct LearningHubView: View {
                 }
             }
         }
-        .sheet(isPresented: $bridge.interviewComingSoon) {
-            InterviewComingSoonView()
-        }
-    }
-}
-
-/// Placeholder cho màn luyện phỏng vấn: ở iOS I2 mới hiện "Sắp có", port thật ở I6.
-private struct InterviewComingSoonView: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                Image(systemName: "mic.circle")
-                    .font(.system(size: 56))
-                    .foregroundStyle(.tint)
-                Text("interview.comingSoon.title")
-                    .font(.title2.bold())
-                Text("interview.comingSoon.body")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 24)
-                Spacer()
-            }
-            .padding(.top, 32)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "common.close")) { dismiss() }
+        .onAppear {
+            // Web yêu cầu mở phỏng vấn: nếu có callback ngoài (tab Hub) thì mở sheet của RootView;
+            // ngược lại dùng sheet trong với InterviewPracticeView.
+            bridge.onOpenInterview = {
+                if let onOpenInterview {
+                    bridge.interviewComingSoon = false
+                    onOpenInterview()
                 }
+            }
+        }
+        .sheet(isPresented: $bridge.interviewComingSoon) {
+            if let store {
+                InterviewPracticeView(store: store)
             }
         }
     }

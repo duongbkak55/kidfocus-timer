@@ -1,10 +1,9 @@
 // Port của domain/schedule/ScheduleAdvisor.kt (phần thuần logic).
 
 import Foundation
-// Lưu ý: ở Android còn một dòng cuối gọi ActualScheduleAdvisor.evaluate(...) để bổ sung
-// các finding từ day log (BED_DRIFT/TASK_OVERRUN/OFTEN_SKIPPED). Phần day log sẽ được
-// port ở giai đoạn sau — với actualEntries rỗng thì evaluate() không sinh finding nào,
-// nên các ca kiểm thử Android tương ứng vẫn giữ nguyên kết quả mong đợi.
+// Dòng cuối của advise() gọi ActualScheduleAdvisor.evaluate(...) để bổ sung các finding
+// từ day log (BED_DRIFT/TASK_OVERRUN/OFTEN_SKIPPED) — đúng như Android; với actualEntries
+// rỗng thì evaluate() không sinh finding nào nên kết quả y hệt bản chỉ có 11 rule.
 
 public struct ScheduleInterval: Sendable, Equatable {
     public var start: Int
@@ -68,7 +67,9 @@ public struct ScheduleAdvisor: Sendable {
         routines: [RoutinePattern] = [],
         completions: [RoutineObservation] = [],
         today: CalendarDate = .today(),
-        nowMinute: Int = defaultNowMinute()
+        nowMinute: Int = defaultNowMinute(),
+        actualEntries: [DayLogEntry] = [],
+        extendedMinutesByLogId: [String: Int] = [:]
     ) -> [Finding] {
         var findings: [Finding] = []
         let thresholds = AgeBand.fromId(ageBand) ?? .age4to5
@@ -220,6 +221,12 @@ public struct ScheduleAdvisor: Sendable {
                 ))
             }
         }
+
+        findings.append(contentsOf: ActualScheduleAdvisor.evaluate(
+            tasks, anchors, actualEntries,
+            today: today, nowMinute: nowMinute,
+            extendedMinutesByLogId: extendedMinutesByLogId
+        ).findings)
 
         // Loại trùng (giữ lần đầu) rồi sắp xếp ổn định theo severity (HIGH trước),
         // đúng thứ tự của Kotlin (distinct + sortedBy ổn định).

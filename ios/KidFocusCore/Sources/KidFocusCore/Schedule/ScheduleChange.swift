@@ -9,7 +9,7 @@ public enum RuleId: String, Sendable, CaseIterable {
     case focusTooLong = "FOCUS_TOO_LONG"
     case noFreeTime = "NO_FREE_TIME"
     case morningLatePattern = "MORNING_LATE_PATTERN"
-    // Ba rule dưới do ActualScheduleAdvisor (day log) sinh ra — bản iOS port ở giai đoạn sau (xem IOS_PORT_PLAN.md).
+    // Ba rule dưới do ActualScheduleAdvisor (day log) sinh ra — đã port ở DayLog/ActualScheduleAdvisor.swift.
     case bedDrift = "BED_DRIFT"
     case taskOverrun = "TASK_OVERRUN"
     case oftenSkipped = "OFTEN_SKIPPED"

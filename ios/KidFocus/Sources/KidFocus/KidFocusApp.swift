@@ -1,61 +1,122 @@
+import Foundation
+import KidFocusCore
+import SwiftData
 import SwiftUI
 
-/// Điểm vào ứng dụng iOS. Giai đoạn I2 mới có màn home native tối thiểu và màn Learning Hub
-/// (WKWebView nạp nội dung local từ shared/learning/www) — xem docs/IOS_PORT_PLAN.md.
+/// Điểm vào ứng dụng iOS. Giai đoạn I3/I4: SwiftData + timer + lịch + routines + phỏng vấn
+/// (xem docs/IOS_PORT_PLAN.md). Cloud sync (Firebase) và RevenueCat ở các giai đoạn I5/I6.
 @main
 struct KidFocusApp: App {
+    private let container: ModelContainer
+
+    init() {
+        let schema = Schema([
+            ScheduledTaskRecord.self,
+            FocusSessionRecord.self,
+            ChildProfileRecord.self,
+            RoutineRecord.self,
+            RoutineCompletionRecord.self,
+            DayLogEntryRecord.self,
+            AppSettingsRecord.self,
+            ScheduleAnchorsRecord.self,
+            SchedulePlanRecord.self,
+        ])
+        do {
+            self.container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)]
+            )
+        } catch {
+            // Fallback in-memory nếu không tạo được store thật (hiếm khi xảy ra trên simulator).
+            self.container = try! ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)]
+            )
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(container: container)
         }
     }
 }
 
-/// Root điều hướng: home native (placeholder) → Learning Hub. Các màn khác (timer, lịch…)
-/// được thêm ở I3+.
-private struct RootView: View {
-    // Hook chỉ dùng cho smoke test ở DEBUG (mở thẳng Learning Hub không cần tap);
-    // Release luôn bắt đầu từ home.
-    @State private var showLearningHub: Bool = {
-        #if DEBUG
-        return CommandLine.arguments.contains("--smoke-open-hub")
-        #else
-        return false
-        #endif
-    }()
+/// Root: tạo store/engine, gate onboarding, rồi TabView 5 tab.
+@MainActor
+struct RootView: View {
+    @State private var store: AppStore
+    @State private var notifications: NotificationManager
+    @State private var timer: TimerEngine
+    @State private var showInterview = false
+
+    init(container: ModelContainer) {
+        let store = AppStore(modelContext: container.mainContext)
+        let notifications = NotificationManager()
+        _store = State(wrappedValue: store)
+        _notifications = State(wrappedValue: notifications)
+        _timer = State(wrappedValue: TimerEngine(store: store, notifications: notifications))
+    }
 
     var body: some View {
-        NavigationStack {
-            HomeView(onOpenLearningHub: { showLearningHub = true })
-                .navigationDestination(isPresented: $showLearningHub) {
-                    LearningHubView()
+        Group {
+            if !store.settings.onboardingCompleted {
+                OnboardingView(store: store)
+            } else {
+                TabView {
+                    TodayView(store: store, timer: timer, notifications: notifications)
+                        .tabItem { Label(String(localized: "tab.today"), systemImage: "sun.max") }
+                    FocusTimerView(store: store, timer: timer)
+                        .tabItem { Label(String(localized: "tab.timer"), systemImage: "timer") }
+                    RoutinesView(store: store, notifications: notifications)
+                        .tabItem { Label(String(localized: "tab.routines"), systemImage: "checkmark.circle") }
+                    LearningTabView(store: store, showInterview: $showInterview)
+                        .tabItem { Label(String(localized: "tab.hub"), systemImage: "books.vertical") }
+                    GatedSettingsView(store: store, notifications: notifications)
+                        .tabItem { Label(String(localized: "tab.settings"), systemImage: "gear") }
                 }
+                .sheet(isPresented: $showInterview) {
+                    InterviewPracticeView(store: store)
+                }
+            }
+        }
+        .environment(store)
+        .environment(timer)
+        .environment(notifications)
+        .task {
+            _ = await notifications.requestAuthorization()
+            notifications.rescheduleAll(store: store)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            timer.reconcile()
+            notifications.rescheduleAll(store: store)
+            store.refresh()
         }
     }
 }
 
-/// Màn home native tối thiểu ở I2 (timer/lịch/schedule thêm ở I3+).
-private struct HomeView: View {
-    var onOpenLearningHub: () -> Void
+/// Tab Cài đặt bị khoá bởi cổng phụ huynh nếu đã đặt PIN mà chưa mở khoá trong phiên này.
+@MainActor
+private struct GatedSettingsView: View {
+    @Bindable var store: AppStore
+    let notifications: NotificationManager
+    @State private var showPin = false
+
+    init(store: AppStore, notifications: NotificationManager) {
+        self._store = Bindable(wrappedValue: store)
+        self.notifications = notifications
+    }
 
     var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "star.circle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(.tint)
-            Text("home.title")
-                .font(.largeTitle.bold())
-            Text("home.hint")
-                .foregroundStyle(.secondary)
-            Button(action: onOpenLearningHub) {
-                Label(String(localized: "home.openHub"), systemImage: "books.vertical")
-                    .font(.headline)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
+        SettingsView(store: store, notifications: notifications)
+            .fullScreenCover(isPresented: $showPin) {
+                PinEntryView(store: store, mode: .unlock) {
+                    store.parentUnlocked = true
+                    showPin = false
+                }
             }
-            .buttonStyle(.borderedProminent)
-            Spacer()
-        }
-        .padding(.top, 48)
+            .onAppear {
+                if store.hasPin && !store.parentUnlocked { showPin = true }
+            }
     }
 }

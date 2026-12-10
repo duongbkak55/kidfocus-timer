@@ -24,6 +24,8 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>KidFocus xin quyền micro để bé luyện trả lời phỏng vấn và nghe lại giọng của mình.</string>
+	<key>NSUserNotificationsUsageDescription</key>
+	<string>KidFocus gửi thông báo khi đến giờ học, giờ thói quen và khi hết phiên hẹn giờ.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>
