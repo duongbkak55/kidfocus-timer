@@ -1,8 +1,6 @@
 # Cấu hình dự án iOS cho XcodeGen — chạy `xcodegen generate` trong thư mục ios/KidFocus
 # (cài XcodeGen bằng Homebrew do chủ dự án tự thực hiện; không cần tải gì thêm khi đã có Xcode).
 #
-# Trạng thái: project.yml này CHƯA được generate thành .xcodeproj trên máy này
-# (xcodegen chưa cài, không được phép cài vì giới hạn dung lượng). Xem ios/README.md.
 name: KidFocus
 
 options:
@@ -39,6 +37,7 @@ targets:
         name: www
       # String Catalog vi/en — XcodeGen tự nhận .xcstrings là resource và để actool compile.
       - path: Resources/Localizable.xcstrings
+      - path: Resources/Assets.xcassets
     dependencies:
       - package: KidFocusCore
         product: KidFocusCore
@@ -50,7 +49,10 @@ targets:
         INFOPLIST_FILE: Resources/Info.plist
         GENERATE_INFOPLIST_FILE: "NO"
         TARGETED_DEVICE_FAMILY: "1,2" # iPhone + iPad
-        # I2: CHƯA cấu hình AppIcon (chưa có Assets.xcassets) để build simulator sạch warning;
-        # thêm asset catalog + AppIcon thật ở I7 trước khi phát hành.
+        # AppIcon 1024 một kích thước, nền đặc (App Store từ chối icon có alpha).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Tăng CURRENT_PROJECT_VERSION mỗi lần upload TestFlight.
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
         # iPad phải khai báo đủ 4 orientation (đã ở Info.plist) để tránh lỗi ITMS-90474;
         # hoặc bật UIRequiresFullScreen=true nếu muốn ép toàn màn hình.
