@@ -26,6 +26,11 @@
 	<string>KidFocus xin quyền micro để bé luyện trả lời phỏng vấn và nghe lại giọng của mình.</string>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>KidFocus gửi thông báo khi đến giờ học, giờ thói quen và khi hết phiên hẹn giờ.</string>
+	<!-- RevenueCat iOS public SDK key: lấy từ build setting REVENUECAT_IOS_API_KEY
+	     (mặc định rỗng = chưa cấu hình, app chạy local-only; truyền key bằng
+	     `xcodebuild REVENUECAT_IOS_API_KEY=appl_...` hoặc sửa project.yml cục bộ). -->
+	<key>REVENUECAT_IOS_API_KEY</key>
+	<string>$(REVENUECAT_IOS_API_KEY)</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>

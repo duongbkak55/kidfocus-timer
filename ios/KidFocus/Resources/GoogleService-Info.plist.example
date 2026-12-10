@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  BẢN MẪU — KHÔNG PHẢI FILE THẬT, KHÔNG CHỨA BÍ MẬT.
+  Cách dùng: vào Firebase console > project kid-focus-app > thêm iOS app với bundle ID
+  com.kidfocusstudio.timer, tải GoogleService-Info.plist thật về và đặt cùng tên tại
+  ios/KidFocus/Resources/GoogleService-Info.plist (file này đã bị .gitignore — không commit).
+  Khi file thật vắng mặt, app iOS tự chạy chế độ local-only (không Firebase) và không crash.
+-->
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>1:...:ios:...apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.1:...:ios:...</string>
+	<key>API_KEY</key>
+	<string>AIza... (API key của Firebase project)</string>
+	<key>GCM_SENDER_ID</key>
+	<string>1064385320816</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.kidfocusstudio.timer</string>
+	<key>PROJECT_ID</key>
+	<string>kid-focus-app</string>
+	<key>STORAGE_BUCKET</key>
+	<string>kid-focus-app.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false/>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false/>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true/>
+	<key>IS_GCM_ENABLED</key>
+	<true/>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:1064385320816:ios:XXXXXXXXXXXXXXXX</string>
+</dict>
+</plist>

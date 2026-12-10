@@ -11,9 +11,16 @@ options:
   defaultConfig: Debug
 
 # Package lõi thuần Swift dùng chung logic với Android (đã build/test xanh bằng swift CLI).
+# Firebase iOS SDK (I5 cloud sync + I6 AI/Remote Config) và RevenueCat (I6 premium).
 packages:
   KidFocusCore:
     path: ../KidFocusCore
+  firebase-ios-sdk:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: "11.0.0"
+  purchases-ios-spm:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    from: "5.0.0"
 
 settings:
   base:
@@ -38,9 +45,27 @@ targets:
       # String Catalog vi/en — XcodeGen tự nhận .xcstrings là resource và để actool compile.
       - path: Resources/Localizable.xcstrings
       - path: Resources/Assets.xcassets
+      # GoogleService-Info.plist (tải từ Firebase console) — KHÔNG commit (xem ios/.gitignore).
+      # optional: true để project vẫn generate được khi file vắng mặt (chế độ local-only).
+      - path: Resources/GoogleService-Info.plist
+        optional: true
     dependencies:
       - package: KidFocusCore
         product: KidFocusCore
+      - package: firebase-ios-sdk
+        product: FirebaseCore
+      - package: firebase-ios-sdk
+        product: FirebaseAuth
+      - package: firebase-ios-sdk
+        product: FirebaseFirestore
+      - package: firebase-ios-sdk
+        product: FirebaseFunctions
+      - package: firebase-ios-sdk
+        product: FirebaseRemoteConfig
+      - package: firebase-ios-sdk
+        product: FirebaseAppCheck
+      - package: purchases-ios-spm
+        product: RevenueCat
     settings:
       base:
         # PLACEHOLDER — cần chủ dự án xác nhận bundle ID thật trước khi ký/đưa lên App Store.
@@ -56,3 +81,7 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         # iPad phải khai báo đủ 4 orientation (đã ở Info.plist) để tránh lỗi ITMS-90474;
         # hoặc bật UIRequiresFullScreen=true nếu muốn ép toàn màn hình.
+        # RevenueCat iOS public SDK key (appl_...) — mặc định để trống: app chạy ở chế độ
+        # "chưa cấu hình" cho tới khi chủ dự án truyền key qua biến môi trường
+        # `xcodebuild REVENUECAT_IOS_API_KEY=appl_...` hoặc sửa dòng này cục bộ (không commit key).
+        REVENUECAT_IOS_API_KEY: ""

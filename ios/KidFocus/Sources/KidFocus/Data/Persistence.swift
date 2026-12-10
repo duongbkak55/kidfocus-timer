@@ -23,6 +23,8 @@ final class ScheduledTaskRecord {
     var isCustom: Bool
     var childProfileId: String
     var photoUri: String?
+    /// LWW cloud sync (I5): thời điểm local sửa lần cuối.
+    var updatedAt: Int64 = 0
 
     init(
         id: Int64, taskType: String, name: String, emoji: String, hour: Int, minute: Int,
@@ -95,6 +97,8 @@ final class FocusSessionRecord {
     var taskId: String?
     var taskTitle: String?
     var completed: Bool
+    /// LWW cloud sync (I5).
+    var updatedAt: Int64 = 0
 
     init(
         id: Int64 = ScheduleIds.newId(), durationSeconds: Int, isFocus: Bool, timestampMillis: Int64,
@@ -129,6 +133,8 @@ final class ChildProfileRecord {
     var ageBand: String
     var createdAtMillis: Int64
     var archived: Bool
+    /// LWW cloud sync (I5).
+    var updatedAt: Int64 = 0
 
     init(
         id: String, name: String, avatarEmoji: String, ageBand: String,
@@ -163,6 +169,8 @@ final class RoutineRecord {
     var createdAtMillis: Int64
     var childProfileId: String
     var photoUri: String?
+    /// LWW cloud sync (I5).
+    var updatedAt: Int64 = 0
 
     init(
         id: Int64 = ScheduleIds.newId(), title: String, emoji: String = "⭐", deadlineMinutes: Int,
@@ -192,6 +200,8 @@ final class RoutineCompletionRecord {
     var scheduledDeadlineMillis: Int64
     var completedAtMillis: Int64
     var status: String // ON_TIME / LATE
+    /// LWW cloud sync (I5).
+    var updatedAt: Int64 = 0
 
     init(
         id: Int64 = ScheduleIds.newId(), routineId: Int64, occurrenceDate: String,
@@ -267,6 +277,8 @@ final class AppSettingsRecord {
     var maxExtraFocusMinutes: Int
     var activeChildProfileId: String
     var completedFocusSessions: Int
+    /// LWW cloud sync (I5) cho doc settings.
+    var updatedAt: Int64 = 0
 
     init(id: String = "settings", from settings: TimerSettings) {
         self.id = id
@@ -376,6 +388,11 @@ final class AppStore {
         refresh()
     }
 
+    static func nowMillis() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+
+    /// Record cài đặt (đọc/ghi trực tiếp cho cloud sync I5).
+    func settingsRecord() -> AppSettingsRecord { fetchSettingsRecord() }
+
     // MARK: Làm tươi toàn bộ state
 
     func refresh() {
@@ -417,6 +434,7 @@ final class AppStore {
         transform(&settings)
         let record = fetchSettingsRecord()
         record.apply(settings)
+        record.updatedAt = Self.nowMillis()
         try? modelContext.save()
         refresh()
     }
@@ -461,12 +479,14 @@ final class AppStore {
     // MARK: Child profiles
 
     func addProfile(name: String, avatarEmoji: String, ageBand: String) {
-        modelContext.insert(ChildProfileRecord(
+        let record = ChildProfileRecord(
             id: UUID().uuidString,
             name: name.trimmingCharacters(in: .whitespaces),
             avatarEmoji: avatarEmoji,
             ageBand: AgeBand.normalize(ageBand)
-        ))
+        )
+        record.updatedAt = Self.nowMillis()
+        modelContext.insert(record)
         try? modelContext.save()
         refresh()
     }
@@ -476,6 +496,7 @@ final class AppStore {
         record.name = name.trimmingCharacters(in: .whitespaces)
         record.avatarEmoji = avatarEmoji
         record.ageBand = AgeBand.normalize(ageBand)
+        record.updatedAt = Self.nowMillis()
         try? modelContext.save()
         refresh()
     }
@@ -484,6 +505,7 @@ final class AppStore {
         guard let record = profiles.first(where: { $0.id == id }),
               id != TimerSettings.defaultChildProfileId else { return }
         record.archived = true
+        record.updatedAt = Self.nowMillis()
         if settings.activeChildProfileId == id {
             settings.activeChildProfileId = TimerSettings.defaultChildProfileId
         }
@@ -508,7 +530,7 @@ final class AppStore {
             .sorted { ($0.hour, $0.minute, $0.id) < ($1.hour, $1.minute, $1.id) }
     }
 
-    func upsertTask(_ task: ScheduledTask) {
+    func upsertTask(_ task: ScheduledTask, syncUpdatedAt: Int64? = nil) {
         if let existing = fetchRecord(ScheduledTaskRecord.self, by: { $0.id == task.id }) {
             let fresh = ScheduledTaskRecord.fromDomain(task)
             existing.taskType = fresh.taskType
@@ -523,8 +545,11 @@ final class AppStore {
             existing.isCustom = fresh.isCustom
             existing.childProfileId = fresh.childProfileId
             existing.photoUri = fresh.photoUri
+            existing.updatedAt = syncUpdatedAt ?? Self.nowMillis()
         } else {
-            modelContext.insert(ScheduledTaskRecord.fromDomain(task))
+            let record = ScheduledTaskRecord.fromDomain(task)
+            record.updatedAt = syncUpdatedAt ?? Self.nowMillis()
+            modelContext.insert(record)
         }
         try? modelContext.save()
         refresh()
@@ -532,6 +557,7 @@ final class AppStore {
 
     func deleteTask(_ id: Int64) {
         if let record = fetchRecord(ScheduledTaskRecord.self, by: { $0.id == id }) {
+            recordTombstone("tasks", docId: String(id), entity: SyncMapping.taskEntity(record))
             modelContext.delete(record)
             try? modelContext.save()
         }
@@ -541,17 +567,44 @@ final class AppStore {
     // MARK: Focus sessions
 
     func recordSession(_ session: FocusSession) {
-        modelContext.insert(FocusSessionRecord(
-            id: session.id, durationSeconds: session.durationSeconds, isFocus: session.isFocus,
-            timestampMillis: session.timestampMillis, childProfileId: session.childProfileId,
-            scheduledTaskId: session.scheduledTaskId, taskId: session.taskId,
-            taskTitle: session.taskTitle, completed: session.completed
-        ))
+        upsertSession(session)
+    }
+
+    func upsertSession(_ session: FocusSession, syncUpdatedAt: Int64? = nil) {
+        if let existing = fetchRecord(FocusSessionRecord.self, by: { $0.id == session.id }) {
+            existing.durationSeconds = session.durationSeconds
+            existing.isFocus = session.isFocus
+            existing.timestampMillis = session.timestampMillis
+            existing.childProfileId = session.childProfileId
+            existing.scheduledTaskId = session.scheduledTaskId
+            existing.taskId = session.taskId
+            existing.taskTitle = session.taskTitle
+            existing.completed = session.completed
+            existing.updatedAt = syncUpdatedAt ?? Self.nowMillis()
+        } else {
+            let record = FocusSessionRecord(
+                id: session.id, durationSeconds: session.durationSeconds, isFocus: session.isFocus,
+                timestampMillis: session.timestampMillis, childProfileId: session.childProfileId,
+                scheduledTaskId: session.scheduledTaskId, taskId: session.taskId,
+                taskTitle: session.taskTitle, completed: session.completed
+            )
+            record.updatedAt = syncUpdatedAt ?? Self.nowMillis()
+            modelContext.insert(record)
+        }
         if session.isFocus, session.completed {
             let record = fetchSettingsRecord()
             record.completedFocusSessions += 1
         }
         try? modelContext.save()
+        refresh()
+    }
+
+    func deleteSession(_ id: Int64) {
+        if let record = fetchRecord(FocusSessionRecord.self, by: { $0.id == id }) {
+            recordTombstone("sessions", docId: String(id), entity: SyncMapping.sessionEntity(record))
+            modelContext.delete(record)
+            try? modelContext.save()
+        }
         refresh()
     }
 
@@ -621,8 +674,21 @@ final class AppStore {
         routines.filter { $0.childProfileId == activeProfileId && $0.enabled }
     }
 
-    func upsertRoutine(_ routine: RoutineRecord) {
-        if fetchRecord(RoutineRecord.self, by: { $0.id == routine.id }) == nil {
+    func upsertRoutine(_ routine: RoutineRecord, syncUpdatedAt: Int64? = nil) {
+        if let existing = fetchRecord(RoutineRecord.self, by: { $0.id == routine.id }) {
+            existing.title = routine.title
+            existing.emoji = routine.emoji
+            existing.deadlineMinutes = routine.deadlineMinutes
+            existing.repeatDaysMask = routine.repeatDaysMask
+            existing.reminderMinutesBefore = routine.reminderMinutesBefore
+            existing.enabled = routine.enabled
+            existing.linkedTimerMinutes = routine.linkedTimerMinutes
+            existing.createdAtMillis = routine.createdAtMillis
+            existing.childProfileId = routine.childProfileId
+            existing.photoUri = routine.photoUri
+            existing.updatedAt = syncUpdatedAt ?? Self.nowMillis()
+        } else {
+            routine.updatedAt = syncUpdatedAt ?? Self.nowMillis()
             modelContext.insert(routine)
         }
         try? modelContext.save()
@@ -631,6 +697,7 @@ final class AppStore {
 
     func deleteRoutine(_ id: Int64) {
         if let record = fetchRecord(RoutineRecord.self, by: { $0.id == id }) {
+            recordTombstone("routines", docId: String(id), entity: SyncMapping.routineEntity(record))
             modelContext.delete(record)
         }
         routineCompletions.filter { $0.routineId == id }.forEach { modelContext.delete($0) }
@@ -653,10 +720,12 @@ final class AppStore {
                 return
             }
         }
-        modelContext.insert(RoutineCompletionRecord(
+        let record = RoutineCompletionRecord(
             routineId: routineId, occurrenceDate: date.description,
             scheduledDeadlineMillis: deadline, completedAtMillis: nowMillis, status: status
-        ))
+        )
+        record.updatedAt = nowMillis
+        modelContext.insert(record)
         try? modelContext.save()
         refresh()
     }
@@ -676,9 +745,9 @@ final class AppStore {
             .sorted { ($0.date, $0.startMinute) < ($1.date, $1.startMinute) }
     }
 
-    func upsertDayLog(_ entry: DayLogEntry) {
+    func upsertDayLog(_ entry: DayLogEntry, touchUpdatedAt: Bool = true) {
         var updated = entry
-        updated.updatedAt = Int64(Date().timeIntervalSince1970 * 1000)
+        if touchUpdatedAt { updated.updatedAt = Self.nowMillis() }
         if let existing = fetchRecord(DayLogEntryRecord.self, by: { $0.id == entry.id }) {
             let current = try? existing.toDomain()
             let winner = newerDayLog(current, updated)
@@ -700,10 +769,174 @@ final class AppStore {
             source: .manual, createdAt: record.createdAt
         )
         entry.deleted = true
-        entry.updatedAt = Int64(Date().timeIntervalSince1970 * 1000)
+        entry.updatedAt = Self.nowMillis()
         modelContext.delete(record)
         modelContext.insert(DayLogEntryRecord(from: entry))
         try? modelContext.save()
+        refresh()
+    }
+
+    // MARK: Cloud sync (I5) — record accessors, tombstone journal, áp doc từ cloud
+
+    var taskRecords: [ScheduledTaskRecord] {
+        (try? modelContext.fetch(FetchDescriptor<ScheduledTaskRecord>())) ?? []
+    }
+
+    var sessionRecords: [FocusSessionRecord] {
+        (try? modelContext.fetch(FetchDescriptor<FocusSessionRecord>())) ?? []
+    }
+
+    private static let tombstonesDefaultsKey = "cloud.tombstones"
+
+    /// Journal tombstone (UserDefaults): key "{collection}/{docId}" -> {updatedAtMillis, entity}.
+    /// Giữ cả entity để có thể ghi lại doc tombstone hợp lệ lên Firestore khi đồng bộ.
+    func recordTombstone(_ collection: String, docId: String, entity: [String: SyncValue], millis: Int64? = nil) {
+        var all = (UserDefaults.standard.dictionary(forKey: Self.tombstonesDefaultsKey) as? [String: [String: Any]]) ?? [:]
+        all["\(collection)/\(docId)"] = [
+            "updatedAtMillis": NSNumber(value: millis ?? Self.nowMillis()),
+            "entity": entity.mapValues(\.anyValue),
+        ]
+        UserDefaults.standard.set(all, forKey: Self.tombstonesDefaultsKey)
+    }
+
+    func clearTombstone(_ collection: String, docId: String) {
+        var all = (UserDefaults.standard.dictionary(forKey: Self.tombstonesDefaultsKey) as? [String: [String: Any]]) ?? [:]
+        all.removeValue(forKey: "\(collection)/\(docId)")
+        UserDefaults.standard.set(all, forKey: Self.tombstonesDefaultsKey)
+    }
+
+    func tombstones(_ collection: String) -> [String: (updatedAtMillis: Int64, entity: [String: SyncValue])] {
+        let all = (UserDefaults.standard.dictionary(forKey: Self.tombstonesDefaultsKey) as? [String: [String: Any]]) ?? [:]
+        var out: [String: (Int64, [String: SyncValue])] = [:]
+        for (key, value) in all where key.hasPrefix(collection + "/") {
+            let docId = String(key.dropFirst(collection.count + 1))
+            guard let millis = (value["updatedAtMillis"] as? NSNumber)?.int64Value,
+                  let entityAny = value["entity"] as? [String: Any] else { continue }
+            out[docId] = (millis, entityAny.mapValues(SyncValue.fromJSON))
+        }
+        return out
+    }
+
+    /// Cloud winner là tombstone: xoá bản ghi local (nếu còn) và ghi tombstone theo version của cloud.
+    func applyRemoteTombstone(_ collection: String, docId: String, entity: [String: SyncValue], millis: Int64) {
+        switch collection {
+        case "tasks":
+            if let id = Int64(docId), let record = fetchRecord(ScheduledTaskRecord.self, by: { $0.id == id }) {
+                modelContext.delete(record)
+                try? modelContext.save()
+            }
+        case "sessions":
+            if let id = Int64(docId), let record = fetchRecord(FocusSessionRecord.self, by: { $0.id == id }) {
+                modelContext.delete(record)
+                try? modelContext.save()
+            }
+        case "routines":
+            if let id = Int64(docId), let record = fetchRecord(RoutineRecord.self, by: { $0.id == id }) {
+                modelContext.delete(record)
+                try? modelContext.save()
+            }
+        case "profiles":
+            if let record = fetchRecord(ChildProfileRecord.self, by: { $0.id == docId }) {
+                modelContext.delete(record)
+                try? modelContext.save()
+            }
+        default:
+            break
+        }
+        recordTombstone(collection, docId: docId, entity: entity, millis: millis)
+        refresh()
+    }
+
+    /// Áp một completion từ cloud (upsert theo khóa tự nhiên routineId_occurrenceDate).
+    func applyCloudCompletion(
+        _ parsed: SyncParsed
+    ) {
+        guard let routineId = parsed.entity["routineId"]?.intValue,
+              let date = parsed.entity["occurrenceDate"]?.stringValue,
+              let status = parsed.entity["status"]?.stringValue
+        else { return }
+        if parsed.deleted {
+            if let existing = routineCompletions.first(where: { $0.routineId == routineId && $0.occurrenceDate == date }) {
+                modelContext.delete(existing)
+                try? modelContext.save()
+            }
+        } else {
+            let record = RoutineCompletionRecord(
+                routineId: routineId,
+                occurrenceDate: date,
+                scheduledDeadlineMillis: parsed.entity["scheduledDeadlineMillis"]?.intValue ?? 0,
+                completedAtMillis: parsed.entity["completedAtMillis"]?.intValue ?? 0,
+                status: status
+            )
+            record.updatedAt = parsed.updatedAtMillis
+            if let existing = routineCompletions.first(where: { $0.routineId == routineId && $0.occurrenceDate == date }) {
+                modelContext.delete(existing)
+            }
+            modelContext.insert(record)
+            try? modelContext.save()
+        }
+        refresh()
+    }
+
+    /// Áp một profile từ cloud.
+    func applyCloudProfile(_ parsed: SyncParsed) {
+        guard let profile = SyncMapping.profileFromEntity(parsed.entity) else { return }
+        profile.updatedAt = parsed.updatedAtMillis
+        if parsed.deleted {
+            if let existing = profiles.first(where: { $0.id == profile.id }) {
+                modelContext.delete(existing)
+                try? modelContext.save()
+            }
+        } else if let existing = profiles.first(where: { $0.id == profile.id }) {
+            existing.name = profile.name
+            existing.avatarEmoji = profile.avatarEmoji
+            existing.ageBand = profile.ageBand
+            existing.createdAtMillis = profile.createdAtMillis
+            existing.archived = profile.archived
+            existing.updatedAt = parsed.updatedAtMillis
+            try? modelContext.save()
+        } else {
+            modelContext.insert(profile)
+            try? modelContext.save()
+        }
+        clearTombstone("profiles", docId: profile.id)
+        refresh()
+    }
+
+    /// Áp doc settings từ cloud — CHỈ các key được đồng bộ; PIN/onboarding là device-only.
+    func applyCloudSettings(_ values: [String: SyncValue], syncUpdatedAt: Int64) {
+        var s = settings
+        if let v = values["focusDurationMinutes"]?.intValue { s.focusDurationMinutes = Int(v) }
+        if let v = values["breakDurationMinutes"]?.intValue { s.breakDurationMinutes = Int(v) }
+        if let v = values["dailyGoalMinutes"]?.intValue { s.dailyGoalMinutes = Int(v) }
+        if let v = values["appTheme"]?.stringValue { s.appTheme = AppTheme.fromKey(v) }
+        if let v = values["soundEnabled"]?.boolValue { s.soundEnabled = v }
+        if let v = values["vibrationEnabled"]?.boolValue { s.vibrationEnabled = v }
+        if let v = values["learningAgeBand"]?.stringValue { s.learningAgeBand = AgeBand.normalize(v) }
+        if let v = values["calmModeEnabled"]?.boolValue { s.calmModeEnabled = v }
+        if let v = values["allowChildExtendFocus"]?.boolValue { s.allowChildExtendFocus = v }
+        if let v = values["maxExtraFocusMinutes"]?.intValue { s.maxExtraFocusMinutes = Int(v) }
+        settings = s
+        let record = fetchSettingsRecord()
+        record.apply(s)
+        record.updatedAt = syncUpdatedAt
+        try? modelContext.save()
+        if let anchorsMap = values["scheduleAnchors"]?.objectValue,
+           let active = anchorsMap[activeProfileId],
+           let data = try? JSONSerialization.data(withJSONObject: active.anyValue),
+           let text = String(data: data, encoding: .utf8),
+           let decoded = try? ScheduleJson.decodeAnchors(text) {
+            saveAnchors(decoded)
+        }
+        if let plansMap = values["schedulePlans"]?.objectValue, let planValue = plansMap[activeProfileId] {
+            if planValue == .null {
+                savePlan(nil)
+            } else if let data = try? JSONSerialization.data(withJSONObject: planValue.anyValue),
+                      let text = String(data: data, encoding: .utf8),
+                      let decoded = try? SchedulePlanJson.decode(text) {
+                savePlan(decoded)
+            }
+        }
         refresh()
     }
 }

@@ -1,8 +1,9 @@
-// InterviewPracticeView — luyện phỏng vấn native (phần offline của I6):
-// - Ngân hàng câu hỏi từ bundle www/interview-questions.json qua InterviewQuestionBank
-// - Đọc câu hỏi bằng AVSpeechSynthesizer (vi-VN / en-US)
-// - Ghi âm câu trả lời bằng AVAudioRecorder + phát lại bằng AVAudioPlayer (AVAudioSession)
-// - Kịch bản của phụ huynh lưu bằng InterviewScenarioCodec (UserDefaults theo profile)
+// InterviewPracticeView — luyện phỏng vấn native, bản "vui nhộn" cho bé (I6):
+// - Linh vật cú vector OwlMascotView đổi mood theo hành động (nghe/ghi âm/nói/suy nghĩ/hoan hô)
+// - Thẻ câu hỏi pastel xoay vòng, huy hiệu cấp độ (emoji) + sao độ khó
+// - ConfettiView + RewardChime (chuông nhạc tổng hợp) khi bé ghi âm xong và ở màn Celebration
+// - Ngân hàng câu hỏi từ bundle www/interview-questions.json, TTS AVSpeechSynthesizer,
+//   ghi âm AVAudioRecorder + phát lại AVAudioPlayer, kịch bản phụ huynh (InterviewScenarioCodec)
 
 import AVFoundation
 import Combine
@@ -23,6 +24,11 @@ final class InterviewPracticeModel {
     var lastPraiseIndex: Int?
     var errorMessage: String?
 
+    // Linh vật + ăn mừng
+    var mood: OwlMood = .happy
+    var isSpeaking = false
+    var celebrating = false
+
     // Recorder / player state
     var isRecording = false
     var isPlaying = false
@@ -37,6 +43,7 @@ final class InterviewPracticeModel {
     init(store: AppStore) {
         self.store = store
         self.locale = Locale.current.language.languageCode?.identifier == "en" ? localeEn : localeVi
+        synthesizer.delegate = self
         loadQuestions()
         loadScenarios()
     }
@@ -70,7 +77,27 @@ final class InterviewPracticeModel {
     var levels: [Int] { InterviewQuestionBank.levels(questions) }
 
     func drawQuestions() {
+        mood = .thinking
         drawn = InterviewQuestionBank.draw(visibleQuestions, InterviewQuestionBank.maxDraw)
+        Task {
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            mood = .happy
+        }
+    }
+
+    // MARK: Ăn mừng (confetti + chuông + cú hoan hô)
+
+    /// Khen + pháo hoa + chuông khi bé hoàn thành một lượt (ghi âm xong hoặc bấm Hoàn thành).
+    func celebrate() {
+        praiseForAnswer()
+        celebrating = true
+        mood = .cheering
+        RewardChime.play(settings: store.settings)
+        Task {
+            try? await Task.sleep(nanoseconds: 3_500_000_000)
+            celebrating = false
+            if !isRecording, !isSpeaking { mood = .happy }
+        }
     }
 
     // MARK: TTS (AVSpeechSynthesizer — port LearningTtsController)
@@ -81,6 +108,7 @@ final class InterviewPracticeModel {
         utterance.voice = AVSpeechSynthesisVoice(language: locale == localeEn ? "en-US" : "vi-VN")
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         utterance.pitchMultiplier = isAnswer ? 0.9 : 1.0
+        mood = .speaking
         synthesizer.speak(utterance)
     }
 
@@ -121,6 +149,7 @@ final class InterviewPracticeModel {
             recorder?.record()
             recordingURL = url
             isRecording = true
+            mood = .listening
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -135,6 +164,8 @@ final class InterviewPracticeModel {
         if let url = recordingURL {
             lastRecordingURL = url
         }
+        // Bé ghi âm xong -> ăn mừng!
+        celebrate()
     }
 
     func playLastRecording() {
@@ -146,11 +177,15 @@ final class InterviewPracticeModel {
             player = try AVAudioPlayer(contentsOf: url)
             player?.play()
             isPlaying = true
+            mood = .speaking
             Task {
                 while player?.isPlaying == true {
                     try? await Task.sleep(nanoseconds: 200_000_000)
                 }
-                await MainActor.run { isPlaying = false }
+                await MainActor.run {
+                    isPlaying = false
+                    if !isRecording, !isSpeaking, !celebrating { mood = .happy }
+                }
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -192,12 +227,44 @@ final class InterviewPracticeModel {
     }
 }
 
+/// Cập nhật mood của cú theo TTS (delegate chạy thread bất kỳ -> nhảy về main).
+extension InterviewPracticeModel: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        Task { @MainActor in isSpeaking = true; if !isRecording { mood = .speaking } }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            isSpeaking = false
+            if !isRecording, !celebrating { mood = .happy }
+        }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            isSpeaking = false
+            if !isRecording, !celebrating { mood = .happy }
+        }
+    }
+}
+
 @MainActor
 struct InterviewPracticeView: View {
     @State private var model: InterviewPracticeModel
     @Environment(\.dismiss) private var dismiss
     @State private var showAnswer: [String: Bool] = [:]
     @State private var showScenarioEditor = false
+
+    /// Bảng màu pastel xoay vòng cho thẻ câu hỏi.
+    private static let pastels: [Color] = [
+        Color(red: 1.00, green: 0.87, blue: 0.78), // đào ấm
+        Color(red: 0.78, green: 0.90, blue: 1.00), // da trời
+        Color(red: 0.80, green: 0.95, blue: 0.85), // mint
+        Color(red: 0.89, green: 0.84, blue: 1.00), // lavender
+        Color(red: 1.00, green: 0.96, blue: 0.75), // bơ vàng
+    ]
+
+    private static let levelBadges = ["🌱", "🌿", "🌳", "🚀", "👑"]
 
     init(store: AppStore) {
         _model = State(wrappedValue: InterviewPracticeModel(store: store))
@@ -207,6 +274,7 @@ struct InterviewPracticeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    mascotHeader
                     controls
                     if !model.drawn.isEmpty {
                         drawnSection
@@ -217,6 +285,7 @@ struct InterviewPracticeView: View {
                 }
                 .padding()
             }
+            .background(ConfettiView(active: model.celebrating))
             .navigationTitle(String(localized: "interview.title"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -236,7 +305,31 @@ struct InterviewPracticeView: View {
             } message: {
                 Text(model.errorMessage ?? "")
             }
+            .overlay {
+                if model.celebrating {
+                    celebrationOverlay
+                }
+            }
         }
+    }
+
+    // MARK: Linh vật cú + đầu màn
+
+    private var mascotHeader: some View {
+        VStack(spacing: 8) {
+            OwlMascotView(mood: model.mood, size: 110)
+            Text("interview.subtitle")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            if !model.praise.isEmpty {
+                Text(model.praise)
+                    .font(.headline)
+                    .foregroundStyle(.green)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var controls: some View {
@@ -290,27 +383,33 @@ struct InterviewPracticeView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(model.lastRecordingURL == nil)
-            }
-            if !model.praise.isEmpty {
-                Text(model.praise)
-                    .font(.headline)
-                    .foregroundStyle(.green)
+                if !model.drawn.isEmpty {
+                    Button {
+                        model.celebrate()
+                    } label: {
+                        Label(String(localized: "interview.finish"), systemImage: "flag.checkered")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                }
             }
         }
     }
+
+    // MARK: Thẻ câu hỏi pastel
 
     private var drawnSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("interview.drawn")
                 .font(.headline)
-            ForEach(model.drawn) { question in
+            ForEach(Array(model.drawn.enumerated()), id: \.element.id) { index, question in
                 QuestionCard(
                     question: question,
                     locale: model.locale,
+                    color: Self.pastels[index % Self.pastels.count],
                     showAnswer: Binding(get: { showAnswer[question.id] ?? false }, set: { showAnswer[question.id] = $0 }),
                     onSpeak: { model.speak(question.text(model.locale).question) },
-                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, isAnswer: true) },
-                    onPraise: { model.praiseForAnswer() }
+                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, isAnswer: true) }
                 )
             }
         }
@@ -320,18 +419,20 @@ struct InterviewPracticeView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(String(localized: "interview.bank")): \(model.visibleQuestions.count)")
                 .font(.headline)
-            ForEach(model.visibleQuestions.prefix(30)) { question in
+            ForEach(Array(model.visibleQuestions.prefix(30).enumerated()), id: \.element.id) { index, question in
                 QuestionCard(
                     question: question,
                     locale: model.locale,
+                    color: Self.pastels[index % Self.pastels.count],
                     showAnswer: Binding(get: { showAnswer[question.id] ?? false }, set: { showAnswer[question.id] = $0 }),
                     onSpeak: { model.speak(question.text(model.locale).question) },
-                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, isAnswer: true) },
-                    onPraise: { model.praiseForAnswer() }
+                    onSpeakAnswer: { model.speak(question.text(model.locale).answer, isAnswer: true) }
                 )
             }
         }
     }
+
+    // MARK: Kịch bản phụ huynh
 
     private var scenariosSection: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -356,7 +457,7 @@ struct InterviewPracticeView: View {
                 }
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.gray.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                .background(Color.purple.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
                 .swipeActions {
                     Button(role: .destructive) { model.deleteScenario(scenario.id) } label: {
                         Label(String(localized: "common.delete"), systemImage: "trash")
@@ -365,31 +466,73 @@ struct InterviewPracticeView: View {
             }
         }
     }
+
+    // MARK: Màn ăn mừng cuối
+
+    private var celebrationOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.25)
+            VStack(spacing: 16) {
+                OwlMascotView(mood: .cheering, size: 150)
+                Text(String(localized: "interview.celebration"))
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                if !model.praise.isEmpty {
+                    Text(model.praise)
+                        .font(.headline)
+                        .foregroundStyle(.yellow)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(32)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28))
+            .padding()
+        }
+        .ignoresSafeArea()
+    }
 }
+
+// MARK: - Thẻ câu hỏi pastel
 
 @MainActor
 private struct QuestionCard: View {
     let question: InterviewQuestion
     let locale: String
+    let color: Color
     @Binding var showAnswer: Bool
     let onSpeak: () -> Void
     let onSpeakAnswer: () -> Void
-    let onPraise: () -> Void
+
+    private var levelBadge: String {
+        let badges = ["🌱", "🌿", "🌳", "🚀", "👑"]
+        let level = min(max(question.level, 1), 5)
+        return badges[level - 1]
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                // Huy hiệu cấp độ (emoji trong vòng tròn trắng)
+                Text(levelBadge)
+                    .font(.title3)
+                    .padding(7)
+                    .background(.white.opacity(0.75), in: Circle())
+                // Sao độ khó
                 Text(interviewLevelStars(question.level))
                     .font(.caption)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(.white.opacity(0.55), in: Capsule())
                 Spacer()
                 Button { onSpeak() } label: {
                     Label(String(localized: "interview.speakQuestion"), systemImage: "speaker.wave.2")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .tint(.primary)
             }
             Text(question.text(locale).question)
-                .font(.subheadline)
+                .font(.subheadline.bold())
             HStack {
                 Button { showAnswer.toggle() } label: {
                     Label(
@@ -399,29 +542,31 @@ private struct QuestionCard: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .tint(.primary)
                 if showAnswer {
                     Button { onSpeakAnswer() } label: {
                         Label(String(localized: "interview.speakAnswer"), systemImage: "speaker.wave.2.fill")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
+                    .tint(.primary)
                 }
-                Spacer()
-                Button { onPraise() } label: {
-                    Label(String(localized: "interview.praise"), systemImage: "hand.thumbsup")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
             }
             if showAnswer {
                 Text(question.text(locale).answer)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 2)
+                    .foregroundStyle(.primary.opacity(0.75))
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
             }
         }
         .padding()
-        .background(.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        .background(color, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(.white.opacity(0.7), lineWidth: 2)
+        )
     }
 }
 

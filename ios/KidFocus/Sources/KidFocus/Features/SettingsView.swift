@@ -9,11 +9,18 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var store: AppStore
     let notifications: NotificationManager
+    let firebase: FirebaseManager
+    let cloudSync: CloudSyncService
+    let revenueCat: RevenueCatService
+    let aiChat: AiChatService
 
     @State private var showPinSheet = false
     @State private var pinMode: PinEntryView.Mode = .unlock
     @State private var showProfileEditor = false
     @State private var editingProfile: ChildProfileRecord?
+    @State private var showAuthSheet = false
+    @State private var showPaywall = false
+    @State private var showAiChat = false
 
     var body: some View {
         NavigationStack {
@@ -22,6 +29,9 @@ struct SettingsView: View {
                 timerSection
                 appearanceSection
                 safetySection
+                cloudSection
+                premiumSection
+                aiSection
                 aboutSection
             }
             .navigationTitle(String(localized: "tab.settings"))
@@ -38,6 +48,15 @@ struct SettingsView: View {
                         ProfileEditorView(store: store, profileId: profile.id)
                     }
                 }
+            }
+            .sheet(isPresented: $showAuthSheet) {
+                AuthSheet(firebase: firebase)
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView(store: store, revenueCat: revenueCat)
+            }
+            .sheet(isPresented: $showAiChat) {
+                AiChatView(store: store, ai: aiChat, firebase: firebase, revenueCat: revenueCat)
             }
         }
     }
@@ -188,6 +207,115 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: Cloud sync (I5)
+
+    private var cloudSection: some View {
+        Section(String(localized: "cloud.title")) {
+            switch firebase.account {
+            case .unconfigured:
+                Label(String(localized: "cloud.unconfigured"), systemImage: "icloud.slash")
+                    .foregroundStyle(.secondary)
+            case .signedOut:
+                Label(String(localized: "cloud.signedOut"), systemImage: "icloud")
+            case .signedIn(_, let email, let isAnonymous):
+                if isAnonymous {
+                    Label(String(localized: "cloud.anonymous"), systemImage: "person.crop.circle")
+                } else {
+                    Label(email ?? "—", systemImage: "person.crop.circle.fill")
+                }
+            }
+
+            if firebase.isConfigured, case .signedOut = firebase.account {
+                Button {
+                    showAuthSheet = true
+                } label: {
+                    Label(String(localized: "cloud.signIn"), systemImage: "rectangle.portrait.and.arrow.right")
+                }
+                Button {
+                    Task {
+                        try? await firebase.signInAnonymously()
+                        await revenueCat.syncAppUserID(firebase.currentUID, firebase: firebase)
+                    }
+                } label: {
+                    Label(String(localized: "cloud.anonymousSignIn"), systemImage: "person.badge.key")
+                }
+            }
+            if case .signedIn = firebase.account {
+                Button {
+                    Task {
+                        await cloudSync.syncNow(store: store, firebase: firebase)
+                        await revenueCat.syncAppUserID(firebase.currentUID, firebase: firebase)
+                    }
+                } label: {
+                    HStack {
+                        Label(String(localized: "cloud.syncNow"), systemImage: "arrow.triangle.2.circlepath")
+                        Spacer()
+                        if case .running = cloudSync.status { ProgressView() }
+                    }
+                }
+                .disabled(if case .running = cloudSync.status { true } else { false })
+
+                switch cloudSync.status {
+                case .success(let date):
+                    Label("\(String(localized: "cloud.lastSync")): \(date.formatted(date: .abbreviated, time: .shortened))",
+                          systemImage: "checkmark.icloud")
+                    .font(.footnote).foregroundStyle(.green)
+                case .failure(let message):
+                    Label(message, systemImage: "exclamationmark.icloud").font(.footnote).foregroundStyle(.red)
+                case .idle, .running:
+                    if let last = cloudSync.lastSyncAt {
+                        Label("\(String(localized: "cloud.lastSync")): \(last.formatted(date: .abbreviated, time: .shortened))",
+                              systemImage: "clock")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+
+                Button(role: .destructive) {
+                    firebase.signOut()
+                } label: {
+                    Label(String(localized: "cloud.signOut"), systemImage: "rectangle.portrait.and.arrow.right.fill")
+                }
+            }
+        }
+    }
+
+    // MARK: Premium (I6 — trong Settings đã qua parental gate)
+
+    private var premiumSection: some View {
+        Section(String(localized: "premium.title")) {
+            if revenueCat.premium {
+                Label(String(localized: "premium.active"), systemImage: "star.circle.fill")
+                    .foregroundStyle(.green)
+            } else if !revenueCat.configured {
+                Label(String(localized: "premium.unconfigured"), systemImage: "star.slash")
+                    .foregroundStyle(.secondary)
+            } else {
+                Label(String(localized: "premium.inactive"), systemImage: "star.circle")
+            }
+            Button {
+                showPaywall = true
+            } label: {
+                Label(String(localized: "premium.open"), systemImage: "star.fill")
+            }
+        }
+    }
+
+    // MARK: AI chat (I6)
+
+    private var aiSection: some View {
+        Section(String(localized: "aichat.title")) {
+            Button {
+                showAiChat = true
+            } label: {
+                Label(String(localized: "aichat.open"), systemImage: "bubble.left.and.bubble.right.fill")
+            }
+            if let usage = aiChat.usage {
+                Text("\(String(localized: "aichat.quotaToday")): \(usage.remainingQuestions)")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     // MARK: Giới thiệu
 
     private var aboutSection: some View {
@@ -277,6 +405,79 @@ private struct ProfileEditorView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(String(localized: "common.cancel")) { dismiss() }
             }
+        }
+    }
+}
+
+// MARK: - Đăng nhập / đăng ký tài khoản (Email/Password + ẩn danh)
+
+@MainActor
+private struct AuthSheet: View {
+    @Bindable var firebase: FirebaseManager
+    @State private var email = ""
+    @State private var password = ""
+    @State private var isSignUp = false
+    @State private var errorMessage: String?
+    @State private var busy = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String(localized: "cloud.email"), text: $email)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .autocapitalization(.none)
+                    SecureField(String(localized: "cloud.password"), text: $password)
+                        .textContentType(.password)
+                }
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage).foregroundStyle(.red).font(.footnote)
+                    }
+                }
+                Section {
+                    Button {
+                        Task { await submit() }
+                    } label: {
+                        HStack {
+                            Text(isSignUp ? String(localized: "cloud.signUp") : String(localized: "cloud.signIn"))
+                            Spacer()
+                            if busy { ProgressView() }
+                        }
+                    }
+                    .disabled(busy || email.trimmingCharacters(in: .whitespaces).isEmpty || password.count < 6)
+                    Button {
+                        isSignUp.toggle()
+                        errorMessage = nil
+                    } label: {
+                        Text(isSignUp ? String(localized: "cloud.haveAccount") : String(localized: "cloud.noAccount"))
+                    }
+                }
+            }
+            .navigationTitle(isSignUp ? String(localized: "cloud.signUp") : String(localized: "cloud.signIn"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "common.cancel")) { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func submit() async {
+        busy = true
+        errorMessage = nil
+        defer { busy = false }
+        do {
+            if isSignUp {
+                try await firebase.signUp(email: email, password: password)
+            } else {
+                try await firebase.signIn(email: email, password: password)
+            }
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }

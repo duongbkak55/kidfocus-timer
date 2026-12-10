@@ -4,3 +4,7 @@
 KidFocus/KidFocus.xcodeproj/
 # DerivedData/build cục bộ của app iOS (xcodebuild -derivedDataPath build/DerivedData)
 KidFocus/build/
+# GoogleService-Info.plist chứa API key của Firebase project — KHÔNG bao giờ commit.
+# Tải từ Firebase console về đúng chỗ này để app bật cloud sync; xem thêm
+# KidFocus/Resources/GoogleService-Info.plist.example (bản mẫu không bí mật).
+KidFocus/Resources/GoogleService-Info.plist

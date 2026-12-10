@@ -42,12 +42,16 @@ struct KidFocusApp: App {
     }
 }
 
-/// Root: tạo store/engine, gate onboarding, rồi TabView 5 tab.
+/// Root: tạo store/engine + các service cloud (I5/I6), gate onboarding, rồi TabView 5 tab.
 @MainActor
 struct RootView: View {
     @State private var store: AppStore
     @State private var notifications: NotificationManager
     @State private var timer: TimerEngine
+    @State private var firebase = FirebaseManager()
+    @State private var cloudSync = CloudSyncService()
+    @State private var revenueCat = RevenueCatService()
+    @State private var aiChat = AiChatService()
     @State private var showInterview = false
 
     init(container: ModelContainer) {
@@ -70,10 +74,23 @@ struct RootView: View {
                         .tabItem { Label(String(localized: "tab.timer"), systemImage: "timer") }
                     RoutinesView(store: store, notifications: notifications)
                         .tabItem { Label(String(localized: "tab.routines"), systemImage: "checkmark.circle") }
-                    LearningTabView(store: store, showInterview: $showInterview)
-                        .tabItem { Label(String(localized: "tab.hub"), systemImage: "books.vertical") }
-                    GatedSettingsView(store: store, notifications: notifications)
-                        .tabItem { Label(String(localized: "tab.settings"), systemImage: "gear") }
+                    LearningTabView(
+                        store: store,
+                        showInterview: $showInterview,
+                        aiChat: aiChat,
+                        firebase: firebase,
+                        revenueCat: revenueCat
+                    )
+                    .tabItem { Label(String(localized: "tab.hub"), systemImage: "books.vertical") }
+                    GatedSettingsView(
+                        store: store,
+                        notifications: notifications,
+                        firebase: firebase,
+                        cloudSync: cloudSync,
+                        revenueCat: revenueCat,
+                        aiChat: aiChat
+                    )
+                    .tabItem { Label(String(localized: "tab.settings"), systemImage: "gear") }
                 }
                 .sheet(isPresented: $showInterview) {
                     InterviewPracticeView(store: store)
@@ -86,11 +103,17 @@ struct RootView: View {
         .task {
             _ = await notifications.requestAuthorization()
             notifications.rescheduleAll(store: store)
+            // I5/I6: chỉ configure Firebase khi GoogleService-Info.plist có trong bundle
+            firebase.configureIfNeeded()
+            revenueCat.configure(firebase: firebase)
+            await revenueCat.syncAppUserID(firebase.currentUID, firebase: firebase)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             timer.reconcile()
             notifications.rescheduleAll(store: store)
             store.refresh()
+            firebase.refreshAccount()
+            Task { await revenueCat.syncAppUserID(firebase.currentUID, firebase: firebase) }
         }
     }
 }
@@ -100,23 +123,37 @@ struct RootView: View {
 private struct GatedSettingsView: View {
     @Bindable var store: AppStore
     let notifications: NotificationManager
+    let firebase: FirebaseManager
+    let cloudSync: CloudSyncService
+    let revenueCat: RevenueCatService
+    let aiChat: AiChatService
     @State private var showPin = false
 
-    init(store: AppStore, notifications: NotificationManager) {
+    init(
+        store: AppStore, notifications: NotificationManager, firebase: FirebaseManager,
+        cloudSync: CloudSyncService, revenueCat: RevenueCatService, aiChat: AiChatService
+    ) {
         self._store = Bindable(wrappedValue: store)
         self.notifications = notifications
+        self.firebase = firebase
+        self.cloudSync = cloudSync
+        self.revenueCat = revenueCat
+        self.aiChat = aiChat
     }
 
     var body: some View {
-        SettingsView(store: store, notifications: notifications)
-            .fullScreenCover(isPresented: $showPin) {
-                PinEntryView(store: store, mode: .unlock) {
-                    store.parentUnlocked = true
-                    showPin = false
-                }
+        SettingsView(
+            store: store, notifications: notifications, firebase: firebase,
+            cloudSync: cloudSync, revenueCat: revenueCat, aiChat: aiChat
+        )
+        .fullScreenCover(isPresented: $showPin) {
+            PinEntryView(store: store, mode: .unlock) {
+                store.parentUnlocked = true
+                showPin = false
             }
-            .onAppear {
-                if store.hasPin && !store.parentUnlocked { showPin = true }
-            }
+        }
+        .onAppear {
+            if store.hasPin && !store.parentUnlocked { showPin = true }
+        }
     }
 }
