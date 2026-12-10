@@ -98,27 +98,25 @@ struct OwlMascotView: View {
 
         // Cánh — vẫy/nâng theo mood
         for side in [-1.0, 1.0] {
-            context.saveState()
-            context.translateBy(x: side * 30, y: 6)
-            context.rotate(by: .radians(side * -wingLift(t)))
+            var wingCtx = context
+            wingCtx.translateBy(x: side * 30, y: 6)
+            wingCtx.rotate(by: .radians(side * -wingLift(t)))
             let wing = Path(ellipseIn: CGRect(x: -8, y: -16, width: 16, height: 34))
-            context.fill(wing, with: .color(wingColor))
-            context.restoreState()
+            wingCtx.fill(wing, with: .color(wingColor))
         }
 
         // Mắt (chớp)
         let eyeScale = blinkScale(t)
         for side in [-1.0, 1.0] {
-            context.saveState()
-            context.translateBy(x: side * 13, y: -18)
-            context.scaleBy(x: 1, y: eyeScale)
-            context.fill(Path(ellipseIn: CGRect(x: -8, y: -8, width: 16, height: 16)), with: .color(.white))
+            var eyeCtx = context
+            eyeCtx.translateBy(x: side * 13, y: -18)
+            eyeCtx.scaleBy(x: 1, y: eyeScale)
+            eyeCtx.fill(Path(ellipseIn: CGRect(x: -8, y: -8, width: 16, height: 16)), with: .color(.white))
             if eyeScale > 0.5 {
                 let lookX = mood == .thinking ? side * 2.5 : sin(t * 1.1) * 1.5
-                context.fill(Path(ellipseIn: CGRect(x: lookX - 3.5, y: -2.5, width: 7, height: 7)), with: .color(Color(red: 0.25, green: 0.18, blue: 0.12)))
-                context.fill(Path(ellipseIn: CGRect(x: lookX - 1.5, y: -4.5, width: 2.5, height: 2.5)), with: .color(.white))
+                eyeCtx.fill(Path(ellipseIn: CGRect(x: lookX - 3.5, y: -2.5, width: 7, height: 7)), with: .color(Color(red: 0.25, green: 0.18, blue: 0.12)))
+                eyeCtx.fill(Path(ellipseIn: CGRect(x: lookX - 1.5, y: -4.5, width: 2.5, height: 2.5)), with: .color(.white))
             }
-            context.restoreState()
         }
 
         // Mỏ — mở/đóng khi nói
@@ -186,7 +184,7 @@ struct OwlMascotView: View {
         ForEach([OwlMood.happy, .listening, .thinking, .speaking, .cheering], id: \.self) { mood in
             HStack {
                 OwlMascotView(mood: mood, size: 90)
-                Text("\(mood)").font(.caption)
+                Text(String(describing: mood)).font(.caption)
             }
         }
     }

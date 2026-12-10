@@ -253,7 +253,7 @@ struct SettingsView: View {
                         if case .running = cloudSync.status { ProgressView() }
                     }
                 }
-                .disabled(if case .running = cloudSync.status { true } else { false })
+                .disabled({ if case .running = cloudSync.status { return true }; return false }())
 
                 switch cloudSync.status {
                 case .success(let date):

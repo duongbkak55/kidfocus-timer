@@ -140,26 +140,34 @@ final class AiChatService {
         errorMessage = nil
         defer { isLoading = false }
 
-        let history = messages.suffix(12).map { turn -> [String: Any] in
+        let history: [[String: String]] = messages.suffix(12).map { turn in
             ["role": turn.role, "content": String(turn.text.prefix(1500))]
         }
-        let payload: [String: Any] = [
-            "guestId": guestId,
-            "requestId": UUID().uuidString,
-            "modelId": selectedModelId,
-            "messages": history,
-        ]
+        let requestId = UUID().uuidString
+        let modelId = selectedModelId
         do {
-            let data = try await callAiChat(functions: functions, payload: payload)
-            appendReply(data)
+            let reply = try await Self.callAiChat(
+                functions: functions,
+                guestId: guestId,
+                requestId: requestId,
+                modelId: modelId,
+                history: history
+            )
+            appendReply(reply)
         } catch {
             // App Check/token cũ có thể làm callable bị UNAUTHENTICATED: refresh rồi thử lại 1 lần
             // với ĐÚNG payload (kể cả requestId) như Android retryAiCall.
             if isUnauthenticated(error) {
                 try? await firebase.refreshCredentials()
                 do {
-                    let data = try await callAiChat(functions: functions, payload: payload)
-                    appendReply(data)
+                    let reply = try await Self.callAiChat(
+                        functions: functions,
+                        guestId: guestId,
+                        requestId: requestId,
+                        modelId: modelId,
+                        history: history
+                    )
+                    appendReply(reply)
                     return
                 } catch {
                     errorMessage = friendlyError(error)
@@ -170,16 +178,44 @@ final class AiChatService {
         }
     }
 
-    private func callAiChat(functions: Functions, payload: [String: Any]) async throws -> [String: Any] {
-        let result = try await functions.httpsCallable("aiChat").call(payload)
-        return (result.data as? [String: Any]) ?? [:]
+    private struct AiChatReply: Sendable {
+        let text: String
+        let usage: Usage?
     }
 
-    private func appendReply(_ data: [String: Any]) {
-        let reply = (data["text"] as? String) ?? ""
-        if let usageDict = data["usage"] as? [String: Any] { parseUsage(usageDict) }
-        if !reply.isEmpty {
-            messages.append(ChatTurn(role: "assistant", text: reply))
+    private nonisolated static func callAiChat(
+        functions: Functions,
+        guestId: String,
+        requestId: String,
+        modelId: String,
+        history: [[String: String]]
+    ) async throws -> AiChatReply {
+        let payload: [String: Any] = [
+            "guestId": guestId,
+            "requestId": requestId,
+            "modelId": modelId,
+            "messages": history,
+        ]
+        let result = try await functions.httpsCallable("aiChat").call(payload)
+        let data = (result.data as? [String: Any]) ?? [:]
+        let text = (data["text"] as? String) ?? ""
+        let parsedUsage: Usage? = (data["usage"] as? [String: Any]).map { dict in
+            Usage(
+                remainingQuestions: (dict["remainingQuestions"] as? NSNumber)?.intValue ?? 0,
+                remainingCredits: (dict["remainingCredits"] as? NSNumber)?.intValue ?? 0,
+                premium: (dict["premium"] as? Bool) ?? false,
+                tier: (dict["tier"] as? String) ?? ((dict["premium"] as? Bool) == true ? "premium" : "free")
+            )
+        }
+        return AiChatReply(text: text, usage: parsedUsage)
+    }
+
+    private func appendReply(_ reply: AiChatReply) {
+        if let parsedUsage = reply.usage {
+            usage = parsedUsage
+        }
+        if !reply.text.isEmpty {
+            messages.append(ChatTurn(role: "assistant", text: reply.text))
         }
     }
 

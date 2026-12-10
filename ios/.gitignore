@@ -1,7 +1,8 @@
 # Build artifacts của SwiftPM (do agent tạo bằng swift build/test, không commit)
 .build/
-# Project do XcodeGen sinh ra — không commit, chỉ commit project.yml
-KidFocus/KidFocus.xcodeproj/
+# User-specific Xcode state (giữ KidFocus.xcodeproj/project.pbxproj & xcshareddata để Xcode Cloud nhận diện scheme)
+KidFocus/KidFocus.xcodeproj/xcuserdata/
+KidFocus/KidFocus.xcodeproj/project.xcworkspace/xcuserdata/
 # DerivedData/build cục bộ của app iOS (xcodebuild -derivedDataPath build/DerivedData)
 KidFocus/build/
 # GoogleService-Info.plist chứa API key của Firebase project — KHÔNG bao giờ commit.

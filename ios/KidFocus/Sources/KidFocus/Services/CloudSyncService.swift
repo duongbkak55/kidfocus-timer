@@ -102,7 +102,7 @@ final class CloudSyncService {
                 if winnerIsLocal {
                     pendingWrites.append(SyncDoc(collection: collection, id: id, data: envelope(w)))
                 }
-                applyToStore(collection: collection, parsed: w, store: store)
+                applyToStore(collection, parsed: w, store: store)
             }
         }
 
@@ -164,7 +164,7 @@ final class CloudSyncService {
         default:
             break
         }
-        for (docId, tomb) in store.tombstones(collection) {
+        for (_, tomb) in store.tombstones(collection) {
             add(tomb.entity, updatedAt: tomb.updatedAtMillis, deleted: true)
         }
         return out

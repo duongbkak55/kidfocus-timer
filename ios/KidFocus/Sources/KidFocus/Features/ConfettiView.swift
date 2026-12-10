@@ -29,17 +29,16 @@ struct ConfettiView: View {
                     guard y < size.height + 20 else { continue }
                     let x = params.x + sin(cycle * params.swayFreq + params.phase) * params.sway
                     let alpha = cycle > duration * 0.8 ? (duration - cycle) / (duration * 0.2) : 1
-                    context.saveState()
-                    context.translateBy(x: x, y: y)
-                    context.rotate(by: .radians(cycle * params.spin))
+                    var drawCtx = context
+                    drawCtx.translateBy(x: x, y: y)
+                    drawCtx.rotate(by: .radians(cycle * params.spin))
                     let rect = CGRect(x: -params.size / 2, y: -params.size / 4, width: params.size, height: params.size / 2)
                     if params.round {
-                        context.fill(Path(ellipseIn: CGRect(x: -params.size / 2, y: -params.size / 2, width: params.size, height: params.size)),
+                        drawCtx.fill(Path(ellipseIn: CGRect(x: -params.size / 2, y: -params.size / 2, width: params.size, height: params.size)),
                                      with: .color(Self.palette[i % Self.palette.count].opacity(alpha)))
                     } else {
-                        context.fill(Path(rect), with: .color(Self.palette[i % Self.palette.count].opacity(alpha)))
+                        drawCtx.fill(Path(rect), with: .color(Self.palette[i % Self.palette.count].opacity(alpha)))
                     }
-                    context.restoreState()
                 }
             }
         }

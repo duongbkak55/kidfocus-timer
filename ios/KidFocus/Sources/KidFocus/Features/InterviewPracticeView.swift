@@ -14,7 +14,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-final class InterviewPracticeModel {
+final class InterviewPracticeModel: NSObject {
     var questions: [InterviewQuestion] = []
     var scenarios: [InterviewScenario] = []
     var levelFilter: Int?
@@ -43,6 +43,7 @@ final class InterviewPracticeModel {
     init(store: AppStore) {
         self.store = store
         self.locale = Locale.current.language.languageCode?.identifier == "en" ? localeEn : localeVi
+        super.init()
         synthesizer.delegate = self
         loadQuestions()
         loadScenarios()

@@ -44,14 +44,14 @@ final class FirebaseManager {
         guard Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil else {
             return
         }
-        if FirebaseApp.app() == nil { FirebaseApp.configure() }
         #if DEBUG
-        AppCheck.appCheck().installAppCheckProviderFactory(AppCheckDebugProviderFactory())
+        AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         #else
-        AppCheck.appCheck().installAppCheckProviderFactory(DeviceCheckProviderFactory())
+        AppCheck.setAppCheckProviderFactory(DeviceCheckProviderFactory())
         #endif
+        if FirebaseApp.app() == nil { FirebaseApp.configure() }
         let rc = RemoteConfig.remoteConfig()
-        rc.setDefaults(from: Self.remoteConfigDefaults)
+        rc.setDefaults(Self.remoteConfigDefaults)
         Task {
             _ = try? await rc.fetchAndActivate()
         }
@@ -119,7 +119,7 @@ final class FirebaseManager {
     func refreshCredentials() async throws {
         guard isConfigured else { throw CloudSyncError.notConfigured }
         if let user = Auth.auth().currentUser { _ = try await user.getIDToken(forcingRefresh: true) }
-        _ = try await AppCheck.appCheck().getTokenForcingRefresh(true)
+        _ = try await AppCheck.appCheck().token(forcingRefresh: true)
     }
 
     private func requireConfigured() async throws {
@@ -131,7 +131,7 @@ final class FirebaseManager {
     static func authError(_ error: Error) -> Error {
         let ns = error as NSError
         guard ns.domain == AuthErrorDomain else { return CloudSyncError.auth(ns.localizedDescription) }
-        let code = AuthErrorCode.Code(rawValue: ns.code)
+        let code = AuthErrorCode(rawValue: ns.code)
         let message: String
         switch code {
         case .invalidEmail: message = "Email chưa đúng định dạng."
@@ -156,7 +156,7 @@ final class FirebaseManager {
         "ai_max_history_messages": 12 as NSNumber,
         "ai_max_input_chars": 1500 as NSNumber,
         "ai_max_output_tokens": 600 as NSNumber,
-        "ai_models_json": Self.defaultModelsJson as NSString,
+        "ai_models_json": FirebaseManager.defaultModelsJson as NSString,
         "early_access_open": true as NSNumber,
         "ai_early_access_days": 60 as NSNumber,
         "ai_early_daily_credits": 15 as NSNumber,

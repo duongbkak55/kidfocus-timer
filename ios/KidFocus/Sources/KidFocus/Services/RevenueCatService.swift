@@ -45,7 +45,7 @@ final class RevenueCatService {
         let key = apiKey
         guard !key.isEmpty else { return } // chưa cấu hình — không crash
         let uid = firebase.currentUID
-        Purchases.configure(with: PurchasesConfiguration(withAPIKey: key, appUserID: uid, observerMode: false))
+        Purchases.configure(with: Configuration.Builder(withAPIKey: key).with(appUserID: uid).build())
         #if DEBUG
         Purchases.logLevel = .debug
         #endif
@@ -93,7 +93,7 @@ final class RevenueCatService {
                         )
                     }
             }
-            let info = try await Purchases.shared.customerInfo
+            let info = try await Purchases.shared.customerInfo()
             premium = info.entitlements["premium"]?.isActive == true
         } catch {
             message = error.localizedDescription
