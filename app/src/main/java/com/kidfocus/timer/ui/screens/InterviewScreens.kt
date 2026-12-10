@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -511,20 +512,16 @@ private fun InterviewModeCard(
 @Composable
 private fun OwlAvatarBadge(
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 60.dp,
+    size: androidx.compose.ui.unit.Dp = 68.dp,
+    mood: OwlMood = OwlMood.HAPPY,
+    reducedMotion: Boolean = false,
 ) {
-    val avatarDesc = stringResource(R.string.interview_owl_avatar_desc)
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(InterviewPinkSoft)
-            .border(2.dp, InterviewPinkBorder, CircleShape)
-            .semantics { contentDescription = avatarDesc },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("🦉", fontSize = (size.value * 0.56f).sp)
-    }
+    ExpressiveOwlMascot(
+        mood = mood,
+        reducedMotion = reducedMotion,
+        size = size,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -597,38 +594,57 @@ private fun InterviewPicker(
                 )
             }
         }
-        items(questions, key = { it.id }) { question ->
+        itemsIndexed(questions, key = { _, it -> it.id }) { index, question ->
             val text = question.text(locale)
             val levelDesc = stringResource(R.string.interview_level_label, question.level)
+            val pastel = interviewPastelTheme(index)
+            val topicIcon = interviewTopicIcon(text.question, question.level)
             Card(
                 onClick = { onQuestion(question) },
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surface),
-                border = BorderStroke(1.dp, InterviewPinkBorder.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = pastel.container),
+                border = BorderStroke(1.5.dp, pastel.border),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp),
             ) {
                 Row(
                     Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = InterviewPinkSoft,
-                        modifier = Modifier.semantics { contentDescription = levelDesc },
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(pastel.badgeBg)
+                            .border(1.5.dp, pastel.border, CircleShape),
+                        contentAlignment = Alignment.Center,
                     ) {
+                        Text(topicIcon, fontSize = 24.sp)
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = pastel.badgeBg,
+                            modifier = Modifier.semantics { contentDescription = levelDesc },
+                        ) {
+                            Text(
+                                text = interviewLevelStars(question.level),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = pastel.accent,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
                         Text(
-                            text = interviewLevelStars(question.level),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            text = text.question,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface,
                         )
                     }
-                    Text(
-                        text = text.question,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
                 }
             }
         }
@@ -1075,10 +1091,20 @@ private fun PracticeCard(
         }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    val owlMood = when {
+        isRecording -> OwlMood.LISTENING
+        recordedFile != null && !isRecording -> OwlMood.CHEERING
+        step == PracticeStep.LISTEN_QUESTION || step == PracticeStep.LISTEN_SAMPLE -> OwlMood.SPEAKING
+        else -> OwlMood.THINKING
+    }
+
+    PlayRewardChimeEffect(triggerKey = recordedFile?.absolutePath)
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
@@ -1108,7 +1134,7 @@ private fun PracticeCard(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OwlAvatarBadge(size = 60.dp)
+            OwlAvatarBadge(size = 76.dp, mood = owlMood, reducedMotion = reducedMotion)
             Card(
                 shape = RoundedCornerShape(
                     topStart = 6.dp,
@@ -1372,6 +1398,11 @@ private fun PracticeCard(
                 textAlign = TextAlign.Center,
             )
         }
+        }
+        InterviewConfettiOverlay(
+            active = recordedFile != null && !isRecording,
+            reducedMotion = reducedMotion,
+        )
     }
 }
 
@@ -1385,43 +1416,48 @@ private fun InterviewCelebration(
     var visible by remember { mutableStateOf(reducedMotion) }
     LaunchedEffect(Unit) { visible = true }
 
-    Column(
-        modifier = modifier.fillMaxSize().padding(28.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = if (reducedMotion) {
-                EnterTransition.None
-            } else {
-                fadeIn(tween(320)) + scaleIn(initialScale = 0.85f, animationSpec = tween(320))
-            },
+    PlayRewardChimeEffect(triggerKey = "interview-celebration")
+
+    Box(modifier = modifier.fillMaxSize()) {
+        InterviewConfettiOverlay(active = true, reducedMotion = reducedMotion)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(28.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+            AnimatedVisibility(
+                visible = visible,
+                enter = if (reducedMotion) {
+                    EnterTransition.None
+                } else {
+                    fadeIn(tween(320)) + scaleIn(initialScale = 0.85f, animationSpec = tween(320))
+                },
             ) {
-                Text("🎉 ⭐ 🎉", fontSize = 36.sp)
-                OwlAvatarBadge(size = 104.dp)
-                Text(
-                    text = stringResource(R.string.interview_celebration_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = InterviewPinkDeep,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.interview_celebration_subtitle),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onBackground.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(12.dp))
-                InterviewPrimaryButton(
-                    text = stringResource(R.string.interview_celebration_back),
-                    onClick = onBackHome,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text("🎉 ⭐ 🎉", fontSize = 36.sp)
+                    OwlAvatarBadge(size = 132.dp, mood = OwlMood.CHEERING, reducedMotion = reducedMotion)
+                    Text(
+                        text = stringResource(R.string.interview_celebration_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = InterviewPinkDeep,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(R.string.interview_celebration_subtitle),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onBackground.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    InterviewPrimaryButton(
+                        text = stringResource(R.string.interview_celebration_back),
+                        onClick = onBackHome,
+                    )
+                }
             }
         }
     }
