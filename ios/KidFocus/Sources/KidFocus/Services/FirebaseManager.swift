@@ -100,6 +100,27 @@ final class FirebaseManager {
         refreshAccount()
     }
 
+    /// Xoá tài khoản & dữ liệu đám mây (bắt buộc theo Apple Guideline 5.1.1(v)).
+    func deleteAccount() async throws {
+        try await requireConfigured()
+        if let fns = functions() {
+            _ = try? await fns.httpsCallable("deleteAccount").call()
+        }
+        if let user = Auth.auth().currentUser {
+            do {
+                try await user.delete()
+            } catch {
+                // Nếu Firebase Auth yêu cầu đăng nhập lại gần đây, vẫn thử signOut sau khi server đã dọn dữ liệu.
+                let ns = error as NSError
+                if AuthErrorCode(rawValue: ns.code) != .userNotFound {
+                    throw Self.authError(error)
+                }
+            }
+        }
+        try? Auth.auth().signOut()
+        refreshAccount()
+    }
+
     // MARK: SDK accessors (chỉ khi đã configure)
 
     func firestore() -> Firestore? {

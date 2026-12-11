@@ -1,5 +1,5 @@
-// LearningTabView — tab Learning Hub: nút mở Interview native + nút chat AI "Cú học"
-// (I6, qua cổng phụ huynh nếu bé đã đặt PIN) + host WKWebView full màn hình.
+// LearningTabView — tab Góc học tập sinh động cho bé: thẻ lớn nhiều màu đồng bộ Android
+// (Góc học tập tư duy WKWebView + Luyện phỏng vấn Cú mèo + Trợ lý AI "Cú học").
 
 import SwiftUI
 
@@ -16,52 +16,53 @@ struct LearningTabView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
-                Image(systemName: "books.vertical.fill")
-                    .font(.system(size: 64))
-                    .foregroundStyle(.tint)
-                Text("learning.hub.title")
-                    .font(.title.bold())
-                Text("hub.hint")
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-                Button {
-                    showHub = true
-                } label: {
-                    Label(String(localized: "home.openHub"), systemImage: "arrow.up.right.square")
-                        .font(.headline)
-                        .frame(maxWidth: 280)
-                        .padding()
-                        .background(.tint, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.white)
-                }
-                Button {
-                    showInterview = true
-                } label: {
-                    Label(String(localized: "interview.open"), systemImage: "mic.circle")
-                        .font(.headline)
-                        .frame(maxWidth: 280)
-                        .padding()
-                        .background(.purple.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
-                }
-                Button {
-                    // Chat AI là tính năng của phụ huynh/bé — khoá bằng PIN nếu đã đặt
-                    if store.hasPin && !store.parentUnlocked {
-                        showPinForAi = true
-                    } else {
-                        showAiChat = true
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack(spacing: 14) {
+                        OwlMascotView(mood: .happy, size: 78)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("learning.hub.title")
+                                .font(.title2.bold())
+                            Text("hub.hint")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                } label: {
-                    Label(String(localized: "aichat.open"), systemImage: "bubble.left.and.bubble.right.fill")
-                        .font(.headline)
-                        .frame(maxWidth: 280)
-                        .padding()
-                        .background(.cyan.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                    .padding(.top, 4)
+
+                    featureCard(
+                        icon: "🧩",
+                        title: String(localized: "home.openHub"),
+                        subtitle: "Trò chơi tư duy, toán vui, logic & ngôn ngữ theo độ tuổi",
+                        colors: [Color(red: 0.25, green: 0.56, blue: 0.96), Color(red: 0.16, green: 0.39, blue: 0.86)]
+                    ) {
+                        showHub = true
+                    }
+
+                    featureCard(
+                        icon: "🎤",
+                        title: String(localized: "interview.open"),
+                        subtitle: "100 câu hỏi Việt – Anh cùng bạn Cú mèo, giọng đọc mẫu & thu âm",
+                        colors: [Color(red: 0.93, green: 0.25, blue: 0.48), Color(red: 0.80, green: 0.11, blue: 0.38)]
+                    ) {
+                        showInterview = true
+                    }
+
+                    featureCard(
+                        icon: "🤖",
+                        title: String(localized: "aichat.open"),
+                        subtitle: "Hỏi đáp bài tập & tư vấn nuôi dạy con (khoá PIN phụ huynh)",
+                        colors: [Color(red: 0.10, green: 0.68, blue: 0.62), Color(red: 0.06, green: 0.50, blue: 0.54)]
+                    ) {
+                        if store.hasPin && !store.parentUnlocked {
+                            showPinForAi = true
+                        } else {
+                            showAiChat = true
+                        }
+                    }
                 }
-                Spacer()
+                .padding()
             }
-            .padding(.top, 48)
             .navigationTitle(String(localized: "tab.hub"))
             .navigationDestination(isPresented: $showHub) {
                 LearningHubView(store: store, onOpenInterview: { showInterview = true })
@@ -77,5 +78,40 @@ struct LearningTabView: View {
                 }
             }
         }
+    }
+
+    private func featureCard(
+        icon: String,
+        title: String,
+        subtitle: String,
+        colors: [Color],
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Text(icon).font(.system(size: 40))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.title3.bold())
+                        .foregroundStyle(.white)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.92))
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.headline)
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+            .background(
+                LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 24)
+            )
+            .shadow(color: colors.last?.opacity(0.25) ?? .clear, radius: 6, y: 3)
+        }
+        .buttonStyle(.plain)
     }
 }

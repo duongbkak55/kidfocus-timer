@@ -21,6 +21,9 @@ struct SettingsView: View {
     @State private var showAuthSheet = false
     @State private var showPaywall = false
     @State private var showAiChat = false
+    @State private var showDeleteConfirm = false
+    @State private var isDeletingAccount = false
+    @State private var deleteAccountError: String?
 
     var body: some View {
         NavigationStack {
@@ -274,6 +277,43 @@ struct SettingsView: View {
                     firebase.signOut()
                 } label: {
                     Label(String(localized: "cloud.signOut"), systemImage: "rectangle.portrait.and.arrow.right.fill")
+                }
+
+                Button(role: .destructive) {
+                    showDeleteConfirm = true
+                } label: {
+                    HStack {
+                        Label("Xoá tài khoản & dữ liệu", systemImage: "trash.fill")
+                        Spacer()
+                        if isDeletingAccount { ProgressView() }
+                    }
+                }
+                .disabled(isDeletingAccount)
+                .alert("Xoá tài khoản vĩnh viễn?", isPresented: $showDeleteConfirm) {
+                    Button("Huỷ", role: .cancel) {}
+                    Button("Xoá vĩnh viễn", role: .destructive) {
+                        isDeletingAccount = true
+                        deleteAccountError = nil
+                        Task {
+                            do {
+                                try await firebase.deleteAccount()
+                                await revenueCat.syncAppUserID(nil, firebase: firebase)
+                            } catch {
+                                deleteAccountError = error.localizedDescription
+                            }
+                            isDeletingAccount = false
+                        }
+                    }
+                } message: {
+                    Text("Toàn bộ dữ liệu đồng bộ đám mây và tài khoản của bạn sẽ bị xoá vĩnh viễn và không thể khôi phục.")
+                }
+                .alert("Không thể xoá tài khoản", isPresented: Binding(
+                    get: { deleteAccountError != nil },
+                    set: { if !$0 { deleteAccountError = nil } }
+                )) {
+                    Button("Đóng") { deleteAccountError = nil }
+                } message: {
+                    Text(deleteAccountError ?? "")
                 }
             }
         }

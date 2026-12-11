@@ -53,6 +53,15 @@ struct RootView: View {
     @State private var revenueCat = RevenueCatService()
     @State private var aiChat = AiChatService()
     @State private var showInterview = false
+    @State private var selectedTab = 0
+
+    private var themeAccent: Color {
+        switch store.settings.theme {
+        case .ocean: return Color(red: 0.08, green: 0.52, blue: 0.90)
+        case .forest: return Color(red: 0.16, green: 0.65, blue: 0.40)
+        case .sunset: return Color(red: 0.93, green: 0.42, blue: 0.22)
+        }
+    }
 
     init(container: ModelContainer) {
         let store = AppStore(modelContext: container.mainContext)
@@ -67,13 +76,21 @@ struct RootView: View {
             if !store.settings.onboardingCompleted {
                 OnboardingView(store: store)
             } else {
-                TabView {
-                    TodayView(store: store, timer: timer, notifications: notifications)
-                        .tabItem { Label(String(localized: "tab.today"), systemImage: "sun.max") }
+                TabView(selection: $selectedTab) {
+                    TodayView(
+                        store: store,
+                        timer: timer,
+                        notifications: notifications,
+                        onSwitchToTimer: { selectedTab = 1 }
+                    )
+                    .tabItem { Label(String(localized: "tab.today"), systemImage: "sun.max") }
+                    .tag(0)
                     FocusTimerView(store: store, timer: timer)
                         .tabItem { Label(String(localized: "tab.timer"), systemImage: "timer") }
+                        .tag(1)
                     RoutinesView(store: store, notifications: notifications)
                         .tabItem { Label(String(localized: "tab.routines"), systemImage: "checkmark.circle") }
+                        .tag(2)
                     LearningTabView(
                         store: store,
                         showInterview: $showInterview,
@@ -82,6 +99,7 @@ struct RootView: View {
                         revenueCat: revenueCat
                     )
                     .tabItem { Label(String(localized: "tab.hub"), systemImage: "books.vertical") }
+                    .tag(3)
                     GatedSettingsView(
                         store: store,
                         notifications: notifications,
@@ -91,7 +109,9 @@ struct RootView: View {
                         aiChat: aiChat
                     )
                     .tabItem { Label(String(localized: "tab.settings"), systemImage: "gear") }
+                    .tag(4)
                 }
+                .tint(themeAccent)
                 .sheet(isPresented: $showInterview) {
                     InterviewPracticeView(store: store)
                 }

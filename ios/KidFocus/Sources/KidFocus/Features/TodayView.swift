@@ -8,6 +8,7 @@ struct TodayView: View {
     @Bindable var store: AppStore
     @Bindable var timer: TimerEngine
     let notifications: NotificationManager
+    var onSwitchToTimer: () -> Void = {}
 
     @State private var showSchedule = false
     @State private var showQuickSchedule = false
@@ -79,21 +80,19 @@ struct TodayView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(todaysTasks) { task in
-                            TodayTaskCard(task: task) {
-                                timer.startFocus(
-                                    totalSeconds: task.focusDurationMinutes * 60,
-                                    taskId: task.id,
-                                    activityName: task.name,
-                                    activityKey: "tasks:\(task.id)",
-                                    breakSeconds: task.breakDurationMinutes * 60
-                                )
-                            }
+                VStack(spacing: 10) {
+                    ForEach(todaysTasks) { task in
+                        TodayTaskCard(task: task) {
+                            timer.startFocus(
+                                totalSeconds: task.focusDurationMinutes * 60,
+                                taskId: task.id,
+                                activityName: task.name,
+                                activityKey: "tasks:\(task.id)",
+                                breakSeconds: task.breakDurationMinutes * 60
+                            )
+                            onSwitchToTimer()
                         }
                     }
-                    .padding(.horizontal, 2)
                 }
             }
         }
@@ -131,28 +130,32 @@ private struct TodayTaskCard: View {
     let onStart: () -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
+        HStack(spacing: 12) {
             Text(task.emoji)
-                .font(.system(size: 36))
-            Text(task.name)
-                .font(.subheadline.bold())
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(width: 110)
-            Text(task.timeFormatted)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text("\(task.focusDurationMinutes) \(String(localized: "today.minutes"))")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Button(String(localized: "today.start")) {
-                onStart()
+                .font(.system(size: 30))
+                .frame(width: 46, height: 46)
+                .background(.tint.opacity(0.12), in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(task.name)
+                    .font(.subheadline.bold())
+                    .lineLimit(1)
+                Text("\(task.timeFormatted) • \(task.focusDurationMinutes) \(String(localized: "today.minutes"))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 6)
+            Button(action: onStart) {
+                Label(String(localized: "today.start"), systemImage: "play.fill")
+                    .font(.caption.bold())
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .clipShape(Capsule())
         }
-        .padding()
-        .frame(width: 140)
-        .background(.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
     }
 }

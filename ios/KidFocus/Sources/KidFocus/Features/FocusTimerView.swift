@@ -84,14 +84,26 @@ private struct FocusView: View {
             Text(timer.state.activityName ?? String(localized: "timer.focus"))
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
-            Text(timer.currentRemaining().timeFormatted)
-                .font(.system(size: 72, weight: .bold, design: .rounded))
-                .monospacedDigit()
-            ProgressView(value: timer.state.progress)
-                .padding(.horizontal, 40)
+            ZStack {
+                Circle()
+                    .stroke(Color.primary.opacity(0.10), lineWidth: 16)
+                    .frame(width: 240, height: 240)
+                Circle()
+                    .trim(from: 0, to: CGFloat(max(0, min(1, timer.state.progress))))
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 240, height: 240)
+                    .animation(.easeInOut(duration: 0.4), value: timer.state.progress)
+                VStack(spacing: 6) {
+                    OwlMascotView(mood: timer.state.isPaused ? .thinking : .happy, size: 78)
+                    Text(timer.currentRemaining().timeFormatted)
+                        .font(.system(size: 48, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                }
+            }
             if timer.state.isPaused {
                 Text("timer.paused")
-                    .font(.footnote)
+                    .font(.footnote.bold())
                     .foregroundStyle(.orange)
             }
             HStack(spacing: 16) {
@@ -183,46 +195,52 @@ private struct CelebrationView: View {
     @Bindable var timer: TimerEngine
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "party.popper.fill")
-                .font(.system(size: 72))
-                .foregroundStyle(.orange)
-            Text("celebration.title")
-                .font(.largeTitle.bold())
-            Text("\(timer.completedSessionSeconds / 60) \(String(localized: "today.minutes"))")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-            Text(interviewPraiseMessages[pickPraiseIndex(
-                praiseCount: interviewPraiseMessages.count,
-                randomIndex: timer.completedSessionSeconds
-            )])
-                .font(.headline)
-            if let breakSeconds = timer.state.breakSeconds, breakSeconds > 0 {
+        ZStack {
+            ConfettiView(active: true)
+            VStack(spacing: 22) {
+                Spacer()
+                Text("🎉 ⭐ 🎉").font(.system(size: 38))
+                OwlMascotView(mood: .cheering, size: 136)
+                Text("celebration.title")
+                    .font(.largeTitle.bold())
+                Text("\(timer.completedSessionSeconds / 60) \(String(localized: "today.minutes"))")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                Text(interviewPraiseMessages[pickPraiseIndex(
+                    praiseCount: interviewPraiseMessages.count,
+                    randomIndex: timer.completedSessionSeconds
+                )])
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                if let breakSeconds = timer.state.breakSeconds, breakSeconds > 0 {
+                    Button {
+                        timer.startBreak(totalSeconds: breakSeconds)
+                    } label: {
+                        Label("\(String(localized: "celebration.break")) \(breakSeconds / 60)p", systemImage: "cup.and.saucer")
+                            .font(.headline)
+                            .frame(maxWidth: 280)
+                            .padding()
+                            .background(.green, in: RoundedRectangle(cornerRadius: 16))
+                            .foregroundStyle(.white)
+                    }
+                }
                 Button {
-                    timer.startBreak(totalSeconds: breakSeconds)
+                    timer.stop()
                 } label: {
-                    Label("\(String(localized: "celebration.break")) \(breakSeconds / 60)p", systemImage: "cup.and.saucer")
+                    Text("celebration.continue")
                         .font(.headline)
                         .frame(maxWidth: 280)
                         .padding()
-                        .background(.green, in: RoundedRectangle(cornerRadius: 12))
+                        .background(.tint, in: RoundedRectangle(cornerRadius: 16))
                         .foregroundStyle(.white)
                 }
+                Spacer()
             }
-            Button {
-                timer.stop()
-            } label: {
-                Text("celebration.continue")
-                    .font(.headline)
-                    .frame(maxWidth: 280)
-                    .padding()
-                    .background(.tint, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.white)
-            }
-            Spacer()
+            .padding()
         }
-        .padding()
+        .onAppear {
+            RewardChime.play(settings: store.settings)
+        }
     }
 }
 
