@@ -788,25 +788,38 @@ final class AppStore {
 
     private static let tombstonesDefaultsKey = "cloud.tombstones"
 
-    /// Journal tombstone (UserDefaults): key "{collection}/{docId}" -> {updatedAtMillis, entity}.
-    /// Giữ cả entity để có thể ghi lại doc tombstone hợp lệ lên Firestore khi đồng bộ.
+    /// Journal tombstone (UserDefaults lưu JSON Data để tránh crash NSNull không thuộc property list).
+    private func loadAllTombstonesRaw() -> [String: [String: Any]] {
+        if let data = UserDefaults.standard.data(forKey: Self.tombstonesDefaultsKey),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] {
+            return obj
+        }
+        return (UserDefaults.standard.dictionary(forKey: Self.tombstonesDefaultsKey) as? [String: [String: Any]]) ?? [:]
+    }
+
+    private func saveAllTombstonesRaw(_ all: [String: [String: Any]]) {
+        if let data = try? JSONSerialization.data(withJSONObject: all) {
+            UserDefaults.standard.set(data, forKey: Self.tombstonesDefaultsKey)
+        }
+    }
+
     func recordTombstone(_ collection: String, docId: String, entity: [String: SyncValue], millis: Int64? = nil) {
-        var all = (UserDefaults.standard.dictionary(forKey: Self.tombstonesDefaultsKey) as? [String: [String: Any]]) ?? [:]
+        var all = loadAllTombstonesRaw()
         all["\(collection)/\(docId)"] = [
             "updatedAtMillis": NSNumber(value: millis ?? Self.nowMillis()),
             "entity": entity.mapValues(\.anyValue),
         ]
-        UserDefaults.standard.set(all, forKey: Self.tombstonesDefaultsKey)
+        saveAllTombstonesRaw(all)
     }
 
     func clearTombstone(_ collection: String, docId: String) {
-        var all = (UserDefaults.standard.dictionary(forKey: Self.tombstonesDefaultsKey) as? [String: [String: Any]]) ?? [:]
+        var all = loadAllTombstonesRaw()
         all.removeValue(forKey: "\(collection)/\(docId)")
-        UserDefaults.standard.set(all, forKey: Self.tombstonesDefaultsKey)
+        saveAllTombstonesRaw(all)
     }
 
     func tombstones(_ collection: String) -> [String: (updatedAtMillis: Int64, entity: [String: SyncValue])] {
-        let all = (UserDefaults.standard.dictionary(forKey: Self.tombstonesDefaultsKey) as? [String: [String: Any]]) ?? [:]
+        let all = loadAllTombstonesRaw()
         var out: [String: (Int64, [String: SyncValue])] = [:]
         for (key, value) in all where key.hasPrefix(collection + "/") {
             let docId = String(key.dropFirst(collection.count + 1))

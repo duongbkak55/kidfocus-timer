@@ -44,7 +44,7 @@ final class TimerEngine {
     private static let snapshotKey = "kidfocus_timer_snapshot"
 
     private func persist() {
-        let dict: [String: Any] = [
+        var dict: [String: Any] = [
             "phase": state.phase == .focus ? "focus" : (state.phase == .break ? "break" : "idle"),
             "totalSeconds": state.totalSeconds,
             "remainingSeconds": currentRemaining(),
@@ -52,14 +52,14 @@ final class TimerEngine {
             "isPaused": state.isPaused,
             "completedFocusSessions": state.completedFocusSessions,
             "extendedMinutes": state.extendedMinutes,
-            "activityName": state.activityName as Any,
-            "activityKey": state.activityKey as Any,
-            "breakSeconds": state.breakSeconds as Any,
-            "occurrenceDate": state.occurrenceDate as Any,
-            "phaseEndsAt": phaseEndsAt?.timeIntervalSince1970 as Any,
-            "taskId": contextTaskId as Any,
-            "taskTitle": contextTaskTitle as Any,
         ]
+        if let v = state.activityName { dict["activityName"] = v }
+        if let v = state.activityKey { dict["activityKey"] = v }
+        if let v = state.breakSeconds { dict["breakSeconds"] = v }
+        if let v = state.occurrenceDate { dict["occurrenceDate"] = v }
+        if let v = phaseEndsAt?.timeIntervalSince1970 { dict["phaseEndsAt"] = v }
+        if let v = contextTaskId { dict["taskId"] = v }
+        if let v = contextTaskTitle { dict["taskTitle"] = v }
         UserDefaults.standard.set(dict, forKey: Self.snapshotKey)
     }
 
