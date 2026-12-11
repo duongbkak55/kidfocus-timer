@@ -43,7 +43,7 @@ final class InterviewPracticeModel: NSObject {
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var store: AppStore
 
-    private static let interviewTtsURL = URL(string: "https://api.kidfocus.134-185-83-168.sslip.io/api/interviewTts")!
+    private nonisolated static let interviewTtsURL = URL(string: "https://api.kidfocus.134-185-83-168.sslip.io/api/interviewTts")!
 
     init(store: AppStore) {
         self.store = store
