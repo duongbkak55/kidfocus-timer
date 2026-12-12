@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		0E4BCC422349CC5695AF02CF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F9376F5DC1AD23BAFC1A74D8 /* Localizable.xcstrings */; };
 		0FE2CF0442F0FF621EEA9D2F /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A0CD4081C72C4DE1A3581F5A /* GoogleService-Info.plist */; };
-		0FE708212F38B85748B3FC81 /* www in Resources */ = {isa = PBXBuildFile; fileRef = DD0CACD2922C5CA2A1DE0368 /* www */; };
 		12226E3FCE61B75E68E5202A /* LearningHubBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12C82F7A2166E11AE8E8274 /* LearningHubBridge.swift */; };
 		17339E10210A946C55F05783 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = C4451F6EA5B37D5F8C281162 /* FirebaseCore */; };
 		2A037083A78A39E130CBC842 /* KidFocusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC519EE0EEC3B9310C70295 /* KidFocusApp.swift */; };
@@ -28,6 +27,7 @@
 		86199DD43CA3394452989BF8 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 1E116B782CED5B30CE3D63FE /* FirebaseAuth */; };
 		9083552DB9080C5BB1F244BE /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81EB572ED6FAC22693907C7 /* PaywallView.swift */; };
 		9128F8019D2AA36E5438A3B8 /* KeychainPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B9218DCD55840E929467582 /* KeychainPin.swift */; };
+		9502FBC1EEFB0FE85C7D59DA /* www in Resources */ = {isa = PBXBuildFile; fileRef = 250419401CAB19E6483582A4 /* www */; };
 		9690098E5CEF3018F458B7B0 /* LearningHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E806F5AAC58504D00DC6D3E5 /* LearningHubView.swift */; };
 		9702B7C7EDF69D868A22140F /* KidFocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1093E048C2792639B292991 /* KidFocusCore */; };
 		A22FD4CD160F79B97C585A4D /* ConfettiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E6DD730CCDBA445C4FA9C9 /* ConfettiView.swift */; };
@@ -42,6 +42,7 @@
 		CB5B40C87ED3E0C27B49A258 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D484D2C694627DCE203312 /* Persistence.swift */; };
 		CB85A4BC5B4316663D39469F /* FocusTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 055DA4507445246A146C63AB /* FocusTimerView.swift */; };
 		D059F96E91328ADFE4A5FD19 /* PinGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8815EB9C72099100DC5DF24F /* PinGate.swift */; };
+		D1F3854FF460DABD2F2746A3 /* TaskTemplatePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36FD6C15178FB909363FDF0D /* TaskTemplatePickerSheet.swift */; };
 		D52517E8B170F3277AAFB523 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E258DC5AAE20B46BA80F450C /* Assets.xcassets */; };
 		DBBD5CB6A30B197A27B24CCE /* ScheduleViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20ED494F504DE32BF18CCA90 /* ScheduleViews.swift */; };
 		EC243D91E3657C3A3631968D /* TimerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF7640D5ABD70C0CE8130AA4 /* TimerEngine.swift */; };
@@ -56,6 +57,8 @@
 		1803900868A34FBE0EF2C0F6 /* KidFocusCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KidFocusCore; path = ../KidFocusCore; sourceTree = SOURCE_ROOT; };
 		19844D5F8B500927B2FF1358 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		20ED494F504DE32BF18CCA90 /* ScheduleViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleViews.swift; sourceTree = "<group>"; };
+		250419401CAB19E6483582A4 /* www */ = {isa = PBXFileReference; lastKnownFileType = folder; name = www; path = ../../shared/learning/www; sourceTree = SOURCE_ROOT; };
+		36FD6C15178FB909363FDF0D /* TaskTemplatePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskTemplatePickerSheet.swift; sourceTree = "<group>"; };
 		3B788DF6BEC2B8437D374EF8 /* OwlMascotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwlMascotView.swift; sourceTree = "<group>"; };
 		4387C0E46895CF69E5576449 /* SmartScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartScheduleView.swift; sourceTree = "<group>"; };
 		50E7A295B047285F78CD67F5 /* FirebaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseManager.swift; sourceTree = "<group>"; };
@@ -75,7 +78,6 @@
 		BF7640D5ABD70C0CE8130AA4 /* TimerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerEngine.swift; sourceTree = "<group>"; };
 		C11E5AEACEBE7C28F24C6521 /* LearningNativeConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningNativeConfig.swift; sourceTree = "<group>"; };
 		CFC519EE0EEC3B9310C70295 /* KidFocusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KidFocusApp.swift; sourceTree = "<group>"; };
-		DD0CACD2922C5CA2A1DE0368 /* www */ = {isa = PBXFileReference; lastKnownFileType = folder; name = www; path = ../../shared/learning/www; sourceTree = SOURCE_ROOT; };
 		E12C82F7A2166E11AE8E8274 /* LearningHubBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningHubBridge.swift; sourceTree = "<group>"; };
 		E258DC5AAE20B46BA80F450C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E806F5AAC58504D00DC6D3E5 /* LearningHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningHubView.swift; sourceTree = "<group>"; };
@@ -105,19 +107,10 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		092330B8084C9AE0DB4C407A /* KidFocusTimer-ios-wt */ = {
-			isa = PBXGroup;
-			children = (
-				80DD71431A5C6BEF6900660A /* shared */,
-			);
-			name = "KidFocusTimer-ios-wt";
-			path = ../..;
-			sourceTree = "<group>";
-		};
 		0BC83B1ECB68284DB7BE7EAF = {
 			isa = PBXGroup;
 			children = (
-				092330B8084C9AE0DB4C407A /* KidFocusTimer-ios-wt */,
+				8BC2BC02E3AD3F9BFCB602E4 /* KidFocusTimer-main-wt */,
 				81E330D81F0CD41D015D1AA7 /* Packages */,
 				57E29A3A4684BC8CFB84C5E8 /* Resources */,
 				2B489154EDA1ECFA6E346020 /* Sources */,
@@ -151,14 +144,6 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
-		80DD71431A5C6BEF6900660A /* shared */ = {
-			isa = PBXGroup;
-			children = (
-				ACBD8921778533C9050E1EA4 /* learning */,
-			);
-			path = shared;
-			sourceTree = "<group>";
-		};
 		81E330D81F0CD41D015D1AA7 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
@@ -182,10 +167,19 @@
 			path = KidFocus;
 			sourceTree = "<group>";
 		};
-		ACBD8921778533C9050E1EA4 /* learning */ = {
+		8BC2BC02E3AD3F9BFCB602E4 /* KidFocusTimer-main-wt */ = {
 			isa = PBXGroup;
 			children = (
-				DD0CACD2922C5CA2A1DE0368 /* www */,
+				F7253D2F8E9B38F0AEAD16FC /* shared */,
+			);
+			name = "KidFocusTimer-main-wt";
+			path = ../..;
+			sourceTree = "<group>";
+		};
+		A31408F3521B9EE86A0715F9 /* learning */ = {
+			isa = PBXGroup;
+			children = (
+				250419401CAB19E6483582A4 /* www */,
 			);
 			path = learning;
 			sourceTree = "<group>";
@@ -206,6 +200,7 @@
 				20ED494F504DE32BF18CCA90 /* ScheduleViews.swift */,
 				5BCAEDD1345E490552587E17 /* SettingsView.swift */,
 				4387C0E46895CF69E5576449 /* SmartScheduleView.swift */,
+				36FD6C15178FB909363FDF0D /* TaskTemplatePickerSheet.swift */,
 				19844D5F8B500927B2FF1358 /* TodayView.swift */,
 			);
 			path = Features;
@@ -222,6 +217,14 @@
 				90019122ED33C42306B7B4C1 /* RewardChime.swift */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		F7253D2F8E9B38F0AEAD16FC /* shared */ = {
+			isa = PBXGroup;
+			children = (
+				A31408F3521B9EE86A0715F9 /* learning */,
+			);
+			path = shared;
 			sourceTree = "<group>";
 		};
 		FD737170CC7DFB562BD5DFBF /* Data */ = {
@@ -319,7 +322,7 @@
 				D52517E8B170F3277AAFB523 /* Assets.xcassets in Resources */,
 				0FE2CF0442F0FF621EEA9D2F /* GoogleService-Info.plist in Resources */,
 				0E4BCC422349CC5695AF02CF /* Localizable.xcstrings in Resources */,
-				0FE708212F38B85748B3FC81 /* www in Resources */,
+				9502FBC1EEFB0FE85C7D59DA /* www in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -356,6 +359,7 @@
 				B1DB54E1785635765F2C4DB8 /* SettingsView.swift in Sources */,
 				40BF9C04732D2CFF5FEBEB31 /* SmartScheduleView.swift in Sources */,
 				81BF643178AF7B640B918A28 /* SyncMapping.swift in Sources */,
+				D1F3854FF460DABD2F2746A3 /* TaskTemplatePickerSheet.swift in Sources */,
 				EC243D91E3657C3A3631968D /* TimerEngine.swift in Sources */,
 				42782CD4EBB3AC0E967D66C0 /* TodayView.swift in Sources */,
 			);
@@ -494,7 +498,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -515,7 +519,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -31,6 +31,7 @@ final class LearningHubBridge: NSObject {
 
     // MARK: - Callback cho phần native bên ngoài (timer, đồng bộ cloud… ở các giai đoạn sau)
 
+    var onReady: () -> Void = {}
     var onScreenChanged: (String) -> Void = { _ in }
     var onResult: (LearningResult) -> Void = { _ in }
     var onAgeBandChanged: (String) -> Void = { _ in }
@@ -79,12 +80,18 @@ final class LearningHubBridge: NSObject {
         webView.allowsBackForwardNavigationGestures = false
         self.webView = webView
 
-        // Nạp nội dung local: bundle folder reference "www" (shared/learning/www).
-        if let www = Bundle.main.resourceURL?.appendingPathComponent("www"),
-           let index = URL(string: "index.html", relativeTo: www),
-           FileManager.default.fileExists(atPath: index.path) {
-            allowedDirectory = www
-            webView.loadFileURL(index, allowingReadAccessTo: www)
+        // Nạp nội dung local: bundle folder reference "www" (shared/learning/www) với ?embedded=1 như Android.
+        if let www = Bundle.main.resourceURL?.appendingPathComponent("www") {
+            let indexFile = www.appendingPathComponent("index.html")
+            if FileManager.default.fileExists(atPath: indexFile.path) {
+                var comps = URLComponents(url: indexFile, resolvingAgainstBaseURL: false)
+                comps?.queryItems = [URLQueryItem(name: "embedded", value: "1")]
+                let targetURL = comps?.url ?? indexFile
+                allowedDirectory = www
+                webView.loadFileURL(targetURL, allowingReadAccessTo: www)
+            } else {
+                logger.error("thiếu www/index.html trong bundle — Learning Hub không nạp được")
+            }
         } else {
             logger.error("thiếu www/index.html trong bundle — Learning Hub không nạp được")
         }
@@ -105,6 +112,12 @@ final class LearningHubBridge: NSObject {
             ? "if(window.TuDuyUI){window.TuDuyUI.setCloudMode(function(store){window.KidFocusNative.postMessage(JSON.stringify({type:'tuduyStoreChanged',payload:store}));});}"
             : "if(window.TuDuyUI){window.TuDuyUI.useLocalStore();}"
         webView.evaluateJavaScript(cloudScript)
+    }
+
+    /// Đẩy lại dữ liệu Tuduy đã lưu (JSON object) xuống web UI.
+    func applyTuduyStore(_ rawJson: String) {
+        guard let webView, !rawJson.isEmpty else { return }
+        webView.evaluateJavaScript("if(window.TuDuyUI){window.TuDuyUI.applyStore(\(rawJson));}")
     }
 
     /// Back dự đoán được theo màn hình hiện tại (giống `handleBack` của Android):
@@ -150,6 +163,7 @@ final class LearningHubBridge: NSObject {
             // Trang đã chạy JS và báo ready: bỏ lớp "đang tải" kể cả khi didFinish đến muộn.
             isLoading = false
             applyConfig()
+            onReady()
         case .screenChanged(let screenId):
             currentScreenId = screenId
             onScreenChanged(screenId)

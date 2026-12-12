@@ -223,17 +223,21 @@ private struct FindingCard: View {
     let onApply: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text(finding.ruleId.rawValue)
-                    .font(.caption.bold())
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                Text(severityBadge)
+                    .font(.caption2.bold())
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(severityColor.opacity(0.2), in: Capsule())
+                    .background(severityColor.opacity(0.18), in: Capsule())
                     .foregroundStyle(severityColor)
-                Spacer(minLength: 8)
+                Text(friendlyTitle)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
                 if finding.suggestion != nil {
                     Button(String(localized: "smart.apply")) { onApply() }
                         .buttonStyle(.borderedProminent)
@@ -242,14 +246,69 @@ private struct FindingCard: View {
                         .fixedSize(horizontal: true, vertical: false)
                 }
             }
+            Text(friendlyAdvice)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if let count = finding.params["count"] {
                 Text("\(String(localized: "smart.count")): \(count)")
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
             }
         }
         .padding()
-        .background(.gray.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var severityBadge: String {
+        switch finding.severity {
+        case .high: "Ưu tiên"
+        case .medium: "Gợi ý"
+        case .low: "Lưu ý"
+        }
+    }
+
+    private var friendlyTitle: String {
+        switch finding.ruleId {
+        case .sleepShort: "Thời gian ngủ chưa đủ"
+        case .socialJetlag: "Giờ ngủ cuối tuần lệch nhiều"
+        case .screenBeforeBed: "Xem màn hình sát giờ ngủ"
+        case .overlap: "Hoạt động bị trùng giờ"
+        case .lateHomework: "Làm bài tập quá muộn"
+        case .focusTooLong: "Phiên tập trung hơi dài"
+        case .noFreeTime: "Thiếu thời gian nghỉ ngơi"
+        case .morningLatePattern: "Thường trễ thói quen sáng"
+        case .bedDrift: "Đi ngủ muộn hơn kế hoạch"
+        case .taskOverrun: "Hoạt động hay kéo dài"
+        case .oftenSkipped: "Hoạt động thường bị bỏ qua"
+        }
+    }
+
+    private var friendlyAdvice: String {
+        switch finding.ruleId {
+        case .sleepShort:
+            return "Bé nên ngủ đủ giấc theo độ tuổi. Hãy cân nhắc dời giờ ngủ sớm hơn 15–30 phút."
+        case .socialJetlag:
+            return "Giờ ngủ và dậy cuối tuần chênh lệch lớn so với ngày thường dễ làm bé mệt vào thứ Hai."
+        case .screenBeforeBed:
+            return "Nên dừng TV/game ít nhất 45–60 phút trước giờ đi ngủ để bé dễ ngủ sâu."
+        case .overlap:
+            return "Có các hoạt động xếp chồng giờ nhau trong ngày. Hãy dời lịch cho thoáng hơn."
+        case .lateHomework:
+            return "Làm bài tập sát giờ ngủ dễ làm bé căng thẳng. Nên chuyển lên khung giờ sớm hơn."
+        case .focusTooLong:
+            return "Phiên tập trung dài hơn mức khuyến nghị theo độ tuổi. Nên chia nhỏ và xen kẽ giờ nghỉ."
+        case .noFreeTime:
+            return "Lịch trong ngày khá dày. Hãy chừa thêm khoảng nghỉ và vui chơi tự do cho bé."
+        case .morningLatePattern:
+            return "Gần đây bé thường trễ các thói quen buổi sáng. Có thể nới hạn giờ hoặc chuẩn bị từ tối hôm trước."
+        case .bedDrift:
+            return "Nhật ký thực tế cho thấy bé thường ngủ muộn hơn giờ đặt sẵn. Hãy điều chỉnh từng bước 15 phút."
+        case .taskOverrun:
+            return "Một số hoạt động thực tế kéo dài hơn dự kiến. Nên tăng thêm thời lượng cho phù hợp."
+        case .oftenSkipped:
+            return "Có hoạt động bé hay bỏ qua gần đây. Hãy đổi khung giờ thuận tiện hơn hoặc giảm tải."
+        }
     }
 
     private var severityColor: Color {

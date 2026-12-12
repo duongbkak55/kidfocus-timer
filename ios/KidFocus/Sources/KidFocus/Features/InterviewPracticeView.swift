@@ -403,6 +403,8 @@ private let interviewPinkDeep = Color(red: 0.76, green: 0.09, blue: 0.36)
 private let interviewPinkSoft = Color(red: 0.99, green: 0.89, blue: 0.93)
 private let interviewPinkBubble = Color(red: 1.00, green: 0.96, blue: 0.97)
 private let interviewPinkBorder = Color(red: 0.96, green: 0.56, blue: 0.69)
+/// Chữ đậm tương phản cao cho mọi thẻ pastel sáng (đọc rõ trên cả Dark Mode & Light Mode).
+private let interviewLightCardInk = Color(red: 0.12, green: 0.14, blue: 0.20)
 
 @MainActor
 struct InterviewPracticeView: View {
@@ -694,7 +696,7 @@ private struct InterviewPickerScreen: View {
                                     .background(palette.badgeBg, in: Capsule())
                                 Text(text.question)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(interviewLightCardInk)
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer(minLength: 4)
@@ -845,7 +847,7 @@ private struct InterviewStepPracticeScreen: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(questionText)
                                 .font(.title3.bold())
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(interviewLightCardInk)
                             if step != .listenQuestion {
                                 Button {
                                     model.speak(questionText, questionId: questionId, isAnswer: false)
@@ -912,7 +914,7 @@ private struct InterviewStepPracticeScreen: View {
 
                         Text(model.isRecording ? String(localized: "interview.stop") : String(localized: "interview.record"))
                             .font(.subheadline.bold())
-                            .foregroundStyle(model.isRecording ? .red : interviewPinkDeep)
+                            .foregroundStyle(model.isRecording ? .red : interviewPinkStart)
 
                         if hasRecorded && !model.isRecording && !model.praise.isEmpty {
                             Text(model.praise)
@@ -950,7 +952,7 @@ private struct InterviewStepPracticeScreen: View {
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.8)
                                         .padding(.horizontal, 8)
-                                        .foregroundStyle(interviewPinkEnd)
+                                        .foregroundStyle(interviewPinkStart)
                                         .frame(maxWidth: .infinity, minHeight: 52)
                                         .overlay(RoundedRectangle(cornerRadius: 18).stroke(interviewPinkBorder, lineWidth: 1.5))
                                 }
@@ -971,10 +973,13 @@ private struct InterviewStepPracticeScreen: View {
                                     .foregroundStyle(interviewPinkDeep)
                                 Text(answerText)
                                     .font(.body)
+                                    .foregroundStyle(interviewLightCardInk)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(interviewPinkSoft.opacity(0.75), in: RoundedRectangle(cornerRadius: 16))
+                            .background(interviewPinkSoft, in: RoundedRectangle(cornerRadius: 16))
+                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(interviewPinkBorder, lineWidth: 1.2))
                         }
                     }
 
@@ -1061,7 +1066,7 @@ private struct InterviewStepPracticeScreen: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .padding(.horizontal, 14)
-                .foregroundStyle(interviewPinkEnd)
+                .foregroundStyle(interviewPinkStart)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(interviewPinkBorder, lineWidth: 1.5))
         }
@@ -1085,7 +1090,7 @@ private struct InterviewCelebrationScreen: View {
                 OwlMascotView(mood: .cheering, size: 150)
                 Text(String(localized: "interview.celebration"))
                     .font(.largeTitle.bold())
-                    .foregroundStyle(interviewPinkDeep)
+                    .foregroundStyle(interviewPinkStart)
                     .multilineTextAlignment(.center)
                 if !model.praise.isEmpty {
                     Text(model.praise)

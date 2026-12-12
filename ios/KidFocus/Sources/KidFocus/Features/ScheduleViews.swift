@@ -172,6 +172,7 @@ private struct TaskRow: View {
 struct TaskEditView: View {
     @Bindable var store: AppStore
     @State private var task: ScheduledTask
+    @State private var showTemplatePicker = false
     let onSave: (ScheduledTask) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -181,13 +182,51 @@ struct TaskEditView: View {
         self.onSave = onSave
     }
 
+    private func applyTemplate(_ type: TaskType) {
+        task.taskType = type
+        task.emoji = type.emoji
+        task.hour = type.defaultHour
+        task.minute = type.defaultMinute
+        task.focusDurationMinutes = type.defaultFocusMinutes
+        task.breakDurationMinutes = type.defaultBreakMinutes
+        task.daysOfWeek = type.defaultDays
+        task.isCustom = (type == .custom)
+        if type != .custom {
+            task.name = type.displayName
+        }
+    }
+
     var body: some View {
         Form {
+            Section {
+                Button {
+                    showTemplatePicker = true
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "square.grid.2x2.fill")
+                            .foregroundStyle(.tint)
+                        Text("Chọn từ thư viện mẫu (\(TaskType.allCases.count) mẫu)")
+                            .font(.subheadline.bold())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.bold())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
             Section(String(localized: "task.edit.info")) {
                 TextField(String(localized: "task.edit.name"), text: $task.name)
                 Picker(String(localized: "task.edit.type"), selection: $task.taskType) {
                     ForEach(TaskType.allCases, id: \.rawValue) { type in
                         Text("\(type.emoji) \(type.displayName)").tag(type)
+                    }
+                }
+                .onChange(of: task.taskType) { _, newType in
+                    task.emoji = newType.emoji
+                    if task.name.trimmingCharacters(in: .whitespaces).isEmpty && newType != .custom {
+                        task.name = newType.displayName
                     }
                 }
                 TextField(String(localized: "task.edit.emoji"), text: $task.emoji)
@@ -211,6 +250,11 @@ struct TaskEditView: View {
             }
             Section {
                 Toggle(String(localized: "task.edit.enabled"), isOn: $task.enabled)
+            }
+        }
+        .sheet(isPresented: $showTemplatePicker) {
+            TaskTemplatePickerSheet { selected in
+                applyTemplate(selected)
             }
         }
         .navigationTitle(task.isCustom ? String(localized: "task.edit.titleNew") : String(localized: "task.edit.title"))
@@ -276,59 +320,100 @@ struct QuickScheduleView: View {
 
     @State private var name = ""
     @State private var taskType: TaskType = .homework
+    @State private var emoji = TaskType.homework.emoji
     @State private var hour = 18
     @State private var minute = 0
     @State private var focusMinutes = 25
     @State private var days: Set<Int> = TaskType.weekdays
+    @State private var showTemplatePicker = false
+
+    private func applyTemplate(_ type: TaskType) {
+        taskType = type
+        emoji = type.emoji
+        hour = type.defaultHour
+        minute = type.defaultMinute
+        focusMinutes = type.defaultFocusMinutes
+        days = type.defaultDays
+        if type != .custom {
+            name = type.displayName
+        }
+    }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section(String(localized: "quick.title")) {
-                    TextField(String(localized: "task.edit.name"), text: $name)
-                    Picker(String(localized: "task.edit.type"), selection: $taskType) {
-                        ForEach(TaskType.allCases, id: \.rawValue) { type in
-                            Text("\(type.emoji) \(type.displayName)").tag(type)
-                        }
+        Form {
+            Section {
+                Button {
+                    showTemplatePicker = true
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "square.grid.2x2.fill")
+                            .foregroundStyle(.tint)
+                        Text("Chọn từ thư viện mẫu (\(TaskType.allCases.count) mẫu)")
+                            .font(.subheadline.bold())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.bold())
+                            .foregroundStyle(.secondary)
                     }
-                    DatePicker(String(localized: "task.edit.start"), selection: Binding(get: {
-                        var comps = DateComponents()
-                        comps.hour = hour
-                        comps.minute = minute
-                        return Calendar.current.date(from: comps) ?? Date()
-                    }, set: { newDate in
-                        let c = Calendar.current.dateComponents([.hour, .minute], from: newDate)
-                        hour = c.hour ?? hour
-                        minute = c.minute ?? minute
-                    }), displayedComponents: .hourAndMinute)
-                    Stepper("\(focusMinutes) \(String(localized: "schedule.minutes"))", value: $focusMinutes, in: 5...120, step: 5)
-                    DayPicker(selection: $days)
                 }
             }
-            .navigationTitle(String(localized: "quick.title"))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "common.save")) {
-                        let task = ScheduledTask(
-                            id: ScheduleIds.newId(),
-                            taskType: taskType,
-                            name: name.trimmingCharacters(in: .whitespaces).isEmpty ? taskType.displayName : name.trimmingCharacters(in: .whitespaces),
-                            emoji: taskType.emoji,
-                            hour: hour, minute: minute, daysOfWeek: days,
-                            focusDurationMinutes: focusMinutes,
-                            breakDurationMinutes: store.settings.breakDurationMinutes,
-                            isCustom: taskType == .custom,
-                            childProfileId: store.activeProfileId
-                        )
-                        store.upsertTask(task)
-                        notifications.rescheduleAll(store: store)
-                        dismiss()
+            Section(String(localized: "quick.title")) {
+                TextField(String(localized: "task.edit.name"), text: $name)
+                Picker(String(localized: "task.edit.type"), selection: $taskType) {
+                    ForEach(TaskType.allCases, id: \.rawValue) { type in
+                        Text("\(type.emoji) \(type.displayName)").tag(type)
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || days.isEmpty)
                 }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "common.cancel")) { dismiss() }
+                .onChange(of: taskType) { _, newType in
+                    emoji = newType.emoji
+                    if name.trimmingCharacters(in: .whitespaces).isEmpty && newType != .custom {
+                        name = newType.displayName
+                    }
                 }
+                DatePicker(String(localized: "task.edit.start"), selection: Binding(get: {
+                    var comps = DateComponents()
+                    comps.hour = hour
+                    comps.minute = minute
+                    return Calendar.current.date(from: comps) ?? Date()
+                }, set: { newDate in
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: newDate)
+                    hour = c.hour ?? hour
+                    minute = c.minute ?? minute
+                }), displayedComponents: .hourAndMinute)
+                Stepper("\(focusMinutes) \(String(localized: "schedule.minutes"))", value: $focusMinutes, in: 5...120, step: 5)
+                DayPicker(selection: $days)
+            }
+        }
+        .sheet(isPresented: $showTemplatePicker) {
+            TaskTemplatePickerSheet { selected in
+                applyTemplate(selected)
+            }
+        }
+        .navigationTitle(String(localized: "quick.title"))
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(String(localized: "common.save")) {
+                    let task = ScheduledTask(
+                        id: ScheduleIds.newId(),
+                        taskType: taskType,
+                        name: name.trimmingCharacters(in: .whitespaces).isEmpty ? taskType.displayName : name.trimmingCharacters(in: .whitespaces),
+                        emoji: emoji,
+                        hour: hour, minute: minute, daysOfWeek: days,
+                        focusDurationMinutes: focusMinutes,
+                        breakDurationMinutes: store.settings.breakDurationMinutes,
+                        isCustom: taskType == .custom,
+                        childProfileId: store.activeProfileId
+                    )
+                    store.upsertTask(task)
+                    notifications.rescheduleAll(store: store)
+                    dismiss()
+                }
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || days.isEmpty)
+            }
+            ToolbarItem(placement: .cancellationAction) {
+                Button(String(localized: "common.cancel")) { dismiss() }
             }
         }
     }

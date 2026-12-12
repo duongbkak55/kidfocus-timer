@@ -67,7 +67,12 @@ struct LearningTabView: View {
             }
             .navigationTitle(String(localized: "tab.hub"))
             .navigationDestination(isPresented: $showHub) {
-                LearningHubView(store: store, onOpenInterview: { showInterview = true })
+                LearningHubView(
+                    store: store,
+                    firebase: firebase,
+                    revenueCat: revenueCat,
+                    onOpenInterview: { showInterview = true }
+                )
             }
             .sheet(isPresented: $showAiChat) {
                 AiChatView(store: store, ai: aiChat, firebase: firebase, revenueCat: revenueCat)

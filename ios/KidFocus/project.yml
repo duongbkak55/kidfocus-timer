@@ -78,7 +78,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Tăng CURRENT_PROJECT_VERSION mỗi lần upload TestFlight.
         MARKETING_VERSION: 1.0.0
-        CURRENT_PROJECT_VERSION: 11
+        CURRENT_PROJECT_VERSION: 13
         # iPad phải khai báo đủ 4 orientation (đã ở Info.plist) để tránh lỗi ITMS-90474;
         # hoặc bật UIRequiresFullScreen=true nếu muốn ép toàn màn hình.
         # RevenueCat iOS public SDK key (appl_...) — mặc định để trống: app chạy ở chế độ

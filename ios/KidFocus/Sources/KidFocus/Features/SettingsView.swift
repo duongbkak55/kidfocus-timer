@@ -46,10 +46,8 @@ struct SettingsView: View {
                 }
             }
             .sheet(isPresented: $showProfileEditor) {
-                if let profile = editingProfile {
-                    NavigationStack {
-                        ProfileEditorView(store: store, profileId: profile.id)
-                    }
+                NavigationStack {
+                    ProfileEditorView(store: store, profileId: editingProfile?.id)
                 }
             }
             .sheet(isPresented: $showAuthSheet) {
