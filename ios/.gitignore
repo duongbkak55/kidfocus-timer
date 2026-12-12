@@ -1,0 +1,11 @@
+# Build artifacts của SwiftPM (do agent tạo bằng swift build/test, không commit)
+.build/
+# User-specific Xcode state (giữ KidFocus.xcodeproj/project.pbxproj & xcshareddata để Xcode Cloud nhận diện scheme)
+KidFocus/KidFocus.xcodeproj/xcuserdata/
+KidFocus/KidFocus.xcodeproj/project.xcworkspace/xcuserdata/
+# DerivedData/build cục bộ của app iOS (xcodebuild -derivedDataPath build/DerivedData)
+KidFocus/build/
+# GoogleService-Info.plist chứa API key của Firebase project — KHÔNG bao giờ commit.
+# Tải từ Firebase console về đúng chỗ này để app bật cloud sync; xem thêm
+# KidFocus/Resources/GoogleService-Info.plist.example (bản mẫu không bí mật).
+KidFocus/Resources/GoogleService-Info.plist
