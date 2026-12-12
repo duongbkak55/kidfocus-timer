@@ -11,12 +11,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.KeyboardType
+import kotlin.random.Random
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,6 +67,11 @@ fun PinEntryScreen(
     var confirmDigits by remember { mutableStateOf("") }
     var isConfirmStep by remember { mutableStateOf(false) }
     var setupMismatch by remember { mutableStateOf(false) }
+    var showForgotDialog by remember { mutableStateOf(false) }
+    var mathA by remember { mutableStateOf(Random.nextInt(17, 50)) }
+    var mathB by remember { mutableStateOf(Random.nextInt(16, 49)) }
+    var mathInput by remember { mutableStateOf("") }
+    var mathError by remember { mutableStateOf(false) }
 
     // Navigate on success
     LaunchedEffect(pinVerified) {
@@ -197,6 +208,90 @@ fun PinEntryScreen(
                     }
                 },
             )
+
+            if (!isSetupMode) {
+                Spacer(modifier = Modifier.height(16.dp))
+                TextButton(
+                    onClick = {
+                        mathA = Random.nextInt(17, 50)
+                        mathB = Random.nextInt(16, 49)
+                        mathInput = ""
+                        mathError = false
+                        showForgotDialog = true
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.pin_forgot_button),
+                        color = colors.primary,
+                    )
+                }
+            }
         }
+    }
+
+    if (showForgotDialog) {
+        AlertDialog(
+            onDismissRequest = { showForgotDialog = false },
+            title = { Text(stringResource(R.string.pin_forgot_title)) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(R.string.pin_forgot_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "$mathA + $mathB = ?",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = mathInput,
+                        onValueChange = {
+                            mathInput = it.filter { ch -> ch.isDigit() }
+                            mathError = false
+                        },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.pin_forgot_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = mathError,
+                    )
+                    if (mathError) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.pin_forgot_wrong),
+                            color = Color(0xFFEF4444),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (mathInput.toIntOrNull() == mathA + mathB) {
+                            settingsViewModel.clearPin()
+                            settingsViewModel.resetPinVerification()
+                            showForgotDialog = false
+                            onSuccess()
+                        } else {
+                            mathError = true
+                            mathA = Random.nextInt(17, 50)
+                            mathB = Random.nextInt(16, 49)
+                            mathInput = ""
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.pin_forgot_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showForgotDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }

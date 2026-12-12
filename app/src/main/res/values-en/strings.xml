@@ -125,6 +125,12 @@
     <string name="pin_verify_subtitle">Enter your PIN to continue</string>
     <string name="pin_error">Incorrect PIN</string>
     <string name="pin_mismatch">PINs do not match. Try again</string>
+    <string name="pin_forgot_button">Forgot PIN? Reset</string>
+    <string name="pin_forgot_title">Reset parent PIN</string>
+    <string name="pin_forgot_message">Solve this adult math check to clear the old PIN:</string>
+    <string name="pin_forgot_hint">Enter answer</string>
+    <string name="pin_forgot_wrong">Incorrect answer, please try again.</string>
+    <string name="pin_forgot_confirm">Clear old PIN</string>
 
     <string name="parent_settings_title">Parent settings</string>
     <string name="parent_section_timer">Timer durations</string>

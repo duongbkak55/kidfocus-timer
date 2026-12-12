@@ -138,6 +138,12 @@
     <string name="pin_verify_subtitle">Vui lòng nhập PIN để tiếp tục</string>
     <string name="pin_error">PIN không đúng</string>
     <string name="pin_mismatch">PIN không khớp, thử lại</string>
+    <string name="pin_forgot_button">Quên mã PIN? Đặt lại</string>
+    <string name="pin_forgot_title">Đặt lại mã PIN phụ huynh</string>
+    <string name="pin_forgot_message">Giải phép tính dành cho phụ huynh để xoá mã PIN cũ:</string>
+    <string name="pin_forgot_hint">Nhập kết quả</string>
+    <string name="pin_forgot_wrong">Kết quả chưa đúng, vui lòng thử lại.</string>
+    <string name="pin_forgot_confirm">Xoá PIN cũ</string>
 
     <!-- Parent settings -->
     <string name="parent_settings_title">Cài đặt phụ huynh</string>
