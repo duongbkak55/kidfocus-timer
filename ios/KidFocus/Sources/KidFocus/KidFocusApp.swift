@@ -56,7 +56,7 @@ struct RootView: View {
     @State private var selectedTab = 0
 
     private var themeAccent: Color {
-        switch store.settings.theme {
+        switch store.settings.appTheme {
         case .ocean: return Color(red: 0.08, green: 0.52, blue: 0.90)
         case .forest: return Color(red: 0.16, green: 0.65, blue: 0.40)
         case .sunset: return Color(red: 0.93, green: 0.42, blue: 0.22)

@@ -82,13 +82,17 @@ final class InterviewPracticeModel: NSObject {
 
     var levels: [Int] { InterviewQuestionBank.levels(questions) }
 
-    func drawQuestions() {
+    func draw(count: Int) {
         mood = .thinking
-        drawn = InterviewQuestionBank.draw(visibleQuestions, InterviewQuestionBank.maxDraw)
+        drawn = InterviewQuestionBank.draw(visibleQuestions, count)
         Task {
             try? await Task.sleep(nanoseconds: 900_000_000)
             mood = .happy
         }
+    }
+
+    func drawQuestions() {
+        draw(count: InterviewQuestionBank.maxDraw)
     }
 
     // MARK: Ăn mừng (confetti + chuông + cú hoan hô)
