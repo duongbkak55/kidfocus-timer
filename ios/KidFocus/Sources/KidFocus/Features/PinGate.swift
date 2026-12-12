@@ -37,67 +37,69 @@ struct PinEntryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "lock.shield")
-                .font(.system(size: 52))
-                .foregroundStyle(.tint)
-            Text(headerTitle)
-                .font(.title2.bold())
-                .multilineTextAlignment(.center)
-            Text(mode == .unlock
-                 ? String(localized: "pin.unlock.body")
-                 : String(localized: "pin.set.body"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-
-            PinDots(count: 4, filled: activeCount)
-
-            if let error {
-                Text(error)
+        ScrollView {
+            VStack(spacing: 16) {
+                Image(systemName: "lock.shield")
+                    .font(.system(size: 46))
+                    .foregroundStyle(.tint)
+                Text(headerTitle)
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                Text(mode == .unlock
+                     ? String(localized: "pin.unlock.body")
+                     : String(localized: "pin.set.body"))
                     .font(.footnote)
-                    .foregroundStyle(.red)
-            }
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
 
-            VStack(spacing: 12) {
-                ForEach(0..<3) { row in
-                    HStack(spacing: 20) {
-                        ForEach(1...3, id: \.self) { col in
-                            let digit = row * 3 + col
-                            PinButton(digit: "\(digit)") { append("\(digit)") }
+                PinDots(count: 4, filled: activeCount)
+
+                if let error {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+
+                VStack(spacing: 12) {
+                    ForEach(0..<3) { row in
+                        HStack(spacing: 20) {
+                            ForEach(1...3, id: \.self) { col in
+                                let digit = row * 3 + col
+                                PinButton(digit: "\(digit)") { append("\(digit)") }
+                            }
                         }
                     }
-                }
-                HStack(spacing: 20) {
-                    Spacer().frame(width: 72)
-                    PinButton(digit: "0") { append("0") }
-                    Button {
-                        backspace()
-                    } label: {
-                        Image(systemName: "delete.left")
-                            .font(.title2)
-                            .frame(width: 72, height: 72)
+                    HStack(spacing: 20) {
+                        Spacer().frame(width: 72)
+                        PinButton(digit: "0") { append("0") }
+                        Button {
+                            backspace()
+                        } label: {
+                            Image(systemName: "delete.left")
+                                .font(.title2)
+                                .frame(width: 72, height: 72)
+                        }
+                        .buttonStyle(.bordered)
                     }
-                    .buttonStyle(.bordered)
                 }
-            }
 
-            if mode == .unlock {
-                Button {
-                    mathA = Int.random(in: 17...49)
-                    mathB = Int.random(in: 16...48)
-                    mathInput = ""
-                    mathError = false
-                    showForgotReset = true
-                } label: {
-                    Text("Quên mã PIN? Đặt lại")
-                        .font(.subheadline.weight(.medium))
+                if mode == .unlock {
+                    Button {
+                        mathA = Int.random(in: 17...49)
+                        mathB = Int.random(in: 16...48)
+                        mathInput = ""
+                        mathError = false
+                        showForgotReset = true
+                    } label: {
+                        Text("Quên mã PIN? Đặt lại")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
             }
-            Spacer()
+            .frame(maxWidth: .infinity)
+            .padding()
         }
-        .padding()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(String(localized: "common.close")) { dismiss() }
