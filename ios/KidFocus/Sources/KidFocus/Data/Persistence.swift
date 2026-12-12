@@ -382,9 +382,19 @@ final class AppStore {
     /// Phiên của phụ huynh đã mở khoá trong phiên này (không lưu đĩa).
     var parentUnlocked = false
 
+    private static let installSentinelKey = "kidfocus.has_launched_v1"
+
     init(modelContext: ModelContext, pin: KeychainPin = KeychainPin()) {
         self.modelContext = modelContext
         self.pin = pin
+        // iOS Keychain tồn tại qua lần gỡ/cài lại app; nếu là cài mới tinh
+        // (chưa có cờ UserDefaults và chưa hoàn thành onboarding) thì xoá PIN cũ còn sót.
+        if !UserDefaults.standard.bool(forKey: Self.installSentinelKey) {
+            if !fetchSettingsRecord().onboardingCompleted {
+                pin.delete()
+            }
+            UserDefaults.standard.set(true, forKey: Self.installSentinelKey)
+        }
         refresh()
     }
 

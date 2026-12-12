@@ -16,17 +16,32 @@ struct PinEntryView: View {
 
     @State private var digits = ""
     @State private var confirmDigits = ""
+    @State private var isConfirmStep = false
     @State private var error: String?
+    @State private var showForgotReset = false
+    @State private var mathA = Int.random(in: 17...49)
+    @State private var mathB = Int.random(in: 16...48)
+    @State private var mathInput = ""
+    @State private var mathError = false
     @Environment(\.dismiss) private var dismiss
 
+    private var activeCount: Int {
+        isConfirmStep ? confirmDigits.count : digits.count
+    }
+
+    private var headerTitle: String {
+        switch mode {
+        case .unlock: return String(localized: "pin.unlock.title")
+        case .setNew: return isConfirmStep ? String(localized: "pin.set.confirm") : String(localized: "pin.set.title")
+        }
+    }
+
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 20) {
             Image(systemName: "lock.shield")
-                .font(.system(size: 56))
+                .font(.system(size: 52))
                 .foregroundStyle(.tint)
-            Text(mode == .unlock
-                 ? String(localized: "pin.unlock.title")
-                 : String(localized: "pin.set.title"))
+            Text(headerTitle)
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
             Text(mode == .unlock
@@ -36,7 +51,7 @@ struct PinEntryView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
-            PinDots(count: 4, filled: mode == .setNew && !confirmDigits.isEmpty ? confirmDigits.count : digits.count)
+            PinDots(count: 4, filled: activeCount)
 
             if let error {
                 Text(error)
@@ -57,18 +72,28 @@ struct PinEntryView: View {
                     Spacer().frame(width: 72)
                     PinButton(digit: "0") { append("0") }
                     Button {
-                        if mode == .setNew && !confirmDigits.isEmpty || mode == .unlock {
-                            submit()
-                        } else {
-                            digits = ""
-                        }
+                        backspace()
                     } label: {
-                        Image(systemName: digits.isEmpty ? "delete.left" : "checkmark.circle.fill")
+                        Image(systemName: "delete.left")
                             .font(.title2)
                             .frame(width: 72, height: 72)
                     }
                     .buttonStyle(.bordered)
                 }
+            }
+
+            if mode == .unlock {
+                Button {
+                    mathA = Int.random(in: 17...49)
+                    mathB = Int.random(in: 16...48)
+                    mathInput = ""
+                    mathError = false
+                    showForgotReset = true
+                } label: {
+                    Text("Quên mã PIN? Đặt lại")
+                        .font(.subheadline.weight(.medium))
+                }
+                .padding(.top, 4)
             }
             Spacer()
         }
@@ -78,25 +103,90 @@ struct PinEntryView: View {
                 Button(String(localized: "common.close")) { dismiss() }
             }
         }
+        .sheet(isPresented: $showForgotReset) {
+            NavigationStack {
+                VStack(spacing: 20) {
+                    Image(systemName: "key.radiowaves.forward")
+                        .font(.system(size: 48))
+                        .foregroundStyle(.tint)
+                    Text("Đặt lại mã PIN phụ huynh")
+                        .font(.title3.bold())
+                    Text("Giải phép tính dành cho phụ huynh để xoá mã PIN cũ:")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Text("\(mathA) + \(mathB) = ?")
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                    TextField("Nhập kết quả", text: $mathInput)
+                        .keyboardType(.numberPad)
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.center)
+                        .font(.title3)
+                        .frame(maxWidth: 180)
+                    if mathError {
+                        Text("Kết quả chưa đúng, vui lòng thử lại.")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                    Button {
+                        if Int(mathInput.trimmingCharacters(in: .whitespaces)) == mathA + mathB {
+                            store.clearPin()
+                            store.parentUnlocked = true
+                            showForgotReset = false
+                            onSuccess()
+                            dismiss()
+                        } else {
+                            mathError = true
+                            mathA = Int.random(in: 17...49)
+                            mathB = Int.random(in: 16...48)
+                            mathInput = ""
+                        }
+                    } label: {
+                        Text("Xác nhận xoá PIN cũ")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.horizontal, 24)
+                    Spacer()
+                }
+                .padding()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(String(localized: "common.close")) { showForgotReset = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    private func backspace() {
+        error = nil
+        if isConfirmStep {
+            if !confirmDigits.isEmpty { confirmDigits.removeLast() }
+        } else {
+            if !digits.isEmpty { digits.removeLast() }
+        }
     }
 
     private func append(_ d: String) {
         error = nil
-        if mode == .setNew && !confirmDigits.isEmpty {
+        if isConfirmStep {
+            guard confirmDigits.count < 4 else { return }
             confirmDigits.append(d)
             if confirmDigits.count == 4 { submit() }
         } else {
+            guard digits.count < 4 else { return }
             digits.append(d)
             if digits.count == 4 { submit() }
         }
     }
 
     private func submit() {
-        let value = mode == .setNew && !confirmDigits.isEmpty ? confirmDigits : digits
-        guard value.count == 4 else { return }
         switch mode {
         case .unlock:
-            if store.verifyPin(value) {
+            guard digits.count == 4 else { return }
+            if store.verifyPin(digits) {
                 store.parentUnlocked = true
                 onSuccess()
                 dismiss()
@@ -105,18 +195,23 @@ struct PinEntryView: View {
                 digits = ""
             }
         case .setNew:
-            if digits.isEmpty {
-                digits = value
+            if !isConfirmStep {
+                guard digits.count == 4 else { return }
+                isConfirmStep = true
                 confirmDigits = ""
-                error = String(localized: "pin.set.confirm")
-            } else if digits == value {
-                store.setPin(value)
-                onSuccess()
-                dismiss()
             } else {
-                error = String(localized: "pin.error.mismatch")
-                digits = ""
-                confirmDigits = ""
+                guard confirmDigits.count == 4 else { return }
+                if digits == confirmDigits {
+                    store.setPin(confirmDigits)
+                    store.parentUnlocked = true
+                    onSuccess()
+                    dismiss()
+                } else {
+                    error = String(localized: "pin.error.mismatch")
+                    digits = ""
+                    confirmDigits = ""
+                    isConfirmStep = false
+                }
             }
         }
     }
