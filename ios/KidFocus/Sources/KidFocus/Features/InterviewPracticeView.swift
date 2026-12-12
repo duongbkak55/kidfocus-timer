@@ -573,9 +573,11 @@ private struct InterviewHomeScreen: View {
                     HStack {
                         Text("interview.scenarios")
                             .font(.headline)
-                        Spacer()
+                        Spacer(minLength: 8)
                         Button(action: onAddScenario) {
                             Label(String(localized: "interview.newScenario"), systemImage: "plus")
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -618,9 +620,13 @@ private struct InterviewHomeScreen: View {
                     Text(title)
                         .font(.title3.bold())
                         .foregroundStyle(.white)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.9))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -732,61 +738,70 @@ private struct InterviewDrawSetupScreen: View {
     let onStart: (Int) -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
-            OwlMascotView(mood: .happy, size: 110)
-            Text("interview.draw")
-                .font(.title2.bold())
-            HStack(spacing: 12) {
-                ForEach([1, 2, 3], id: \.self) { n in
-                    Button {
-                        count = n
-                    } label: {
-                        Text("\(n)")
-                            .font(.title2.bold())
-                            .frame(width: 68, height: 68)
-                            .background(count == n ? interviewPinkEnd : interviewPinkSoft, in: RoundedRectangle(cornerRadius: 20))
-                            .foregroundStyle(count == n ? .white : interviewPinkDeep)
+        ScrollView {
+            VStack(spacing: 24) {
+                OwlMascotView(mood: .happy, size: 110)
+                Text("interview.draw")
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 12) {
+                    ForEach([1, 2, 3], id: \.self) { n in
+                        Button {
+                            count = n
+                        } label: {
+                            Text("\(n)")
+                                .font(.title2.bold())
+                                .frame(width: 68, height: 68)
+                                .background(count == n ? interviewPinkEnd : interviewPinkSoft, in: RoundedRectangle(cornerRadius: 20))
+                                .foregroundStyle(count == n ? .white : interviewPinkDeep)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                HStack(spacing: 12) {
+                    Button { model.locale = localeVi } label: {
+                        Text("🇻🇳 Tiếng Việt")
+                            .font(.subheadline.bold())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(model.locale == localeVi ? interviewPinkEnd : interviewPinkSoft, in: Capsule())
+                            .foregroundStyle(model.locale == localeVi ? .white : interviewPinkDeep)
+                    }
+                    .buttonStyle(.plain)
+                    Button { model.locale = localeEn } label: {
+                        Text("🇬🇧 English")
+                            .font(.subheadline.bold())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(model.locale == localeEn ? interviewPinkEnd : interviewPinkSoft, in: Capsule())
+                            .foregroundStyle(model.locale == localeEn ? .white : interviewPinkDeep)
                     }
                     .buttonStyle(.plain)
                 }
-            }
-            HStack(spacing: 12) {
-                Button { model.locale = localeVi } label: {
-                    Text("🇻🇳 Tiếng Việt")
-                        .font(.subheadline.bold())
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(model.locale == localeVi ? interviewPinkEnd : interviewPinkSoft, in: Capsule())
-                        .foregroundStyle(model.locale == localeVi ? .white : interviewPinkDeep)
+                Button {
+                    onStart(count)
+                } label: {
+                    Text("🚀 Bắt đầu!")
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(
+                            LinearGradient(colors: [interviewPinkStart, interviewPinkEnd], startPoint: .leading, endPoint: .trailing),
+                            in: RoundedRectangle(cornerRadius: 20)
+                        )
                 }
                 .buttonStyle(.plain)
-                Button { model.locale = localeEn } label: {
-                    Text("🇬🇧 English")
-                        .font(.subheadline.bold())
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(model.locale == localeEn ? interviewPinkEnd : interviewPinkSoft, in: Capsule())
-                        .foregroundStyle(model.locale == localeEn ? .white : interviewPinkDeep)
-                }
-                .buttonStyle(.plain)
+                .padding(.top, 8)
             }
-            Button {
-                onStart(count)
-            } label: {
-                Text("🚀 Bắt đầu!")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(
-                        LinearGradient(colors: [interviewPinkStart, interviewPinkEnd], startPoint: .leading, endPoint: .trailing),
-                        in: RoundedRectangle(cornerRadius: 20)
-                    )
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 8)
-            Spacer()
+            .frame(maxWidth: .infinity)
+            .padding(24)
         }
-        .padding(24)
         .navigationTitle(String(localized: "interview.draw"))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -918,6 +933,9 @@ private struct InterviewStepPracticeScreen: View {
                                 } label: {
                                     Text("🔊 Nghe lại")
                                         .font(.headline)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                        .padding(.horizontal, 8)
                                         .foregroundStyle(.white)
                                         .frame(maxWidth: .infinity, minHeight: 52)
                                         .background(interviewPinkEnd, in: RoundedRectangle(cornerRadius: 18))
@@ -929,6 +947,9 @@ private struct InterviewStepPracticeScreen: View {
                                 } label: {
                                     Text("🔁 Thử lại")
                                         .font(.headline)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                        .padding(.horizontal, 8)
                                         .foregroundStyle(interviewPinkEnd)
                                         .frame(maxWidth: .infinity, minHeight: 52)
                                         .overlay(RoundedRectangle(cornerRadius: 18).stroke(interviewPinkBorder, lineWidth: 1.5))
@@ -1003,6 +1024,9 @@ private struct InterviewStepPracticeScreen: View {
         } label: {
             Text("\(number). \(label)")
                 .font(.caption.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
                 .background(active ? interviewPinkEnd : interviewPinkSoft, in: Capsule())
@@ -1015,6 +1039,10 @@ private struct InterviewStepPracticeScreen: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, 14)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(
@@ -1029,6 +1057,10 @@ private struct InterviewStepPracticeScreen: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, 14)
                 .foregroundStyle(interviewPinkEnd)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(interviewPinkBorder, lineWidth: 1.5))

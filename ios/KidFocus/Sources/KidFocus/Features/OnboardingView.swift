@@ -18,40 +18,56 @@ struct OnboardingView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                Spacer()
-                Image(systemName: step == 0 ? "star.circle.fill" : (step == 1 ? "person.crop.circle" : "lock.shield"))
-                    .font(.system(size: 72))
-                    .foregroundStyle(.tint)
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 24) {
+                        Image(systemName: step == 0 ? "star.circle.fill" : (step == 1 ? "person.crop.circle" : "lock.shield"))
+                            .font(.system(size: 72))
+                            .foregroundStyle(.tint)
+                            .padding(.top, 32)
 
-                switch step {
-                case 0:
-                    Text("onboarding.welcome.title")
-                        .font(.largeTitle.bold())
-                        .multilineTextAlignment(.center)
-                    Text("onboarding.welcome.body")
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
-                case 1:
-                    Text("onboarding.profile.title")
-                        .font(.title2.bold())
-                    profileForm
-                default:
-                    Text("onboarding.pin.title")
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-                    Text("onboarding.pin.body")
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Toggle(String(localized: "onboarding.pin.toggle"), isOn: $wantsPin)
-                        .padding(.horizontal, 32)
+                        switch step {
+                        case 0:
+                            Text("onboarding.welcome.title")
+                                .font(.largeTitle.bold())
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal)
+                            Text("onboarding.welcome.body")
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal)
+                        case 1:
+                            Text("onboarding.profile.title")
+                                .font(.title2.bold())
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                            profileForm
+                        default:
+                            Text("onboarding.pin.title")
+                                .font(.title2.bold())
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal)
+                            Text("onboarding.pin.body")
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal)
+                            Toggle(String(localized: "onboarding.pin.toggle"), isOn: $wantsPin)
+                                .padding(.horizontal, 32)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 24)
                 }
-                Spacer()
 
                 Button(action: advance) {
                     Text(step == 2 ? String(localized: "onboarding.finish") : String(localized: "onboarding.next"))
                         .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(canAdvance ? Color.accentColor : Color.gray.opacity(0.3), in: RoundedRectangle(cornerRadius: 12))
@@ -59,9 +75,8 @@ struct OnboardingView: View {
                 }
                 .disabled(!canAdvance)
                 .padding(.horizontal)
-                .padding(.bottom)
+                .padding(.vertical, 12)
             }
-            .padding(.top, 32)
             .sheet(isPresented: $showPinSheet) {
                 NavigationStack {
                     PinEntryView(store: store, mode: .setNew) {
@@ -76,7 +91,7 @@ struct OnboardingView: View {
         VStack(spacing: 16) {
             TextField(String(localized: "onboarding.profile.name"), text: $name)
                 .textFieldStyle(.roundedBorder)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 24)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 52))], spacing: 10) {
                 ForEach(avatarChoices, id: \.self) { emoji in
                     Button {
@@ -87,16 +102,30 @@ struct OnboardingView: View {
                             .frame(width: 52, height: 52)
                             .background(avatarEmoji == emoji ? Color.accentColor.opacity(0.25) : Color.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                     }
+                    .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 32)
-            Picker(String(localized: "onboarding.profile.age"), selection: $ageBand) {
+            .padding(.horizontal, 24)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(AgeBand.orderedIds, id: \.self) { id in
-                    Text(AgeBand.fromId(id)?.label ?? id).tag(id)
+                    let selected = ageBand == id
+                    Button {
+                        ageBand = id
+                    } label: {
+                        Text(AgeBand.fromId(id)?.label ?? id)
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .padding(.horizontal, 6)
+                            .background(selected ? Color.accentColor : Color.gray.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                            .foregroundStyle(selected ? .white : .primary)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 32)
+            .padding(.horizontal, 24)
         }
     }
 

@@ -23,9 +23,11 @@ struct LearningTabView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("learning.hub.title")
                                 .font(.title2.bold())
+                                .fixedSize(horizontal: false, vertical: true)
                             Text("hub.hint")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding(.top, 4)
@@ -94,10 +96,13 @@ struct LearningTabView: View {
                     Text(title)
                         .font(.title3.bold())
                         .foregroundStyle(.white)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.92))
                         .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")

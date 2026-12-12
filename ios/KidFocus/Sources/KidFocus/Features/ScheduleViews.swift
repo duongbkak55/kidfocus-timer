@@ -68,19 +68,15 @@ struct DailyScheduleView: View {
                 anchors.bed = bed
                 store.saveAnchors(anchors)
             }
-            HStack {
-                Text("schedule.commute")
-                Spacer()
-                Stepper("\(store.anchors.commuteMinutes) \(String(localized: "schedule.minutes"))",
-                        value: Binding(
-                            get: { store.anchors.commuteMinutes },
-                            set: { newValue in
-                                var anchors = store.anchors
-                                anchors.commuteMinutes = min(max(newValue, 0), 180)
-                                store.saveAnchors(anchors)
-                            }
-                        ), in: 0...180, step: 5)
-            }
+            Stepper("\(String(localized: "schedule.commute")): \(store.anchors.commuteMinutes)",
+                    value: Binding(
+                        get: { store.anchors.commuteMinutes },
+                        set: { newValue in
+                            var anchors = store.anchors
+                            anchors.commuteMinutes = min(max(newValue, 0), 180)
+                            store.saveAnchors(anchors)
+                        }
+                    ), in: 0...180, step: 5)
         }
     }
 
@@ -195,7 +191,6 @@ struct TaskEditView: View {
                     }
                 }
                 TextField(String(localized: "task.edit.emoji"), text: $task.emoji)
-                    .frame(width: 80)
             }
             Section(String(localized: "task.edit.time")) {
                 DatePicker(String(localized: "task.edit.start"), selection: Binding(get: {
@@ -252,17 +247,20 @@ private struct DayPicker: View {
     private let labels = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(1...7, id: \.self) { day in
                 Button {
                     if selection.contains(day) { selection.remove(day) } else { selection.insert(day) }
                 } label: {
                     Text(labels[day - 1])
                         .font(.caption.bold())
-                        .frame(width: 36, height: 36)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34)
                         .background(selection.contains(day) ? Color.accentColor : .gray.opacity(0.15), in: Circle())
                         .foregroundStyle(selection.contains(day) ? .white : .primary)
                 }
+                .buttonStyle(.plain)
             }
         }
     }

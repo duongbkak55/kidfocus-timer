@@ -159,13 +159,18 @@ struct SmartScheduleView: View {
                         planTargetBed = ClockTime(hour: c.hour ?? 21, minute: c.minute ?? 0)
                     }), displayedComponents: .hourAndMinute)
                     .labelsHidden()
-                    Button(String(localized: "smart.planCreate")) {
+                    Spacer(minLength: 8)
+                    Button {
                         if let created = try? SchedulePlan.create(
                             .bed, days: Set(DayOfWeek.allCases), target: planTargetBed,
                             anchors: store.anchors, today: .today()
                         ) {
                             store.savePlan(created)
                         }
+                    } label: {
+                        Text(String(localized: "smart.planCreate"))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -219,18 +224,22 @@ private struct FindingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            HStack(spacing: 8) {
                 Text(finding.ruleId.rawValue)
                     .font(.caption.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(severityColor.opacity(0.2), in: Capsule())
                     .foregroundStyle(severityColor)
-                Spacer()
+                Spacer(minLength: 8)
                 if finding.suggestion != nil {
                     Button(String(localized: "smart.apply")) { onApply() }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
             if let count = finding.params["count"] {
@@ -331,6 +340,8 @@ private struct TimelineRow: View {
             Text("\(format(item.start)) - \(format(item.end))")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             switch item {
             case .task(let task, _, _):
                 Text("\(task.emoji) \(task.name)")

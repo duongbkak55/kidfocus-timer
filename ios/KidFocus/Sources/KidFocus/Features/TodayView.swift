@@ -61,7 +61,11 @@ struct TodayView: View {
             }
             HStack(spacing: 16) {
                 Label("\(store.todayFocusMinutes)/\(store.settings.dailyGoalMinutes) \(String(localized: "today.minutes"))", systemImage: "flame")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Label("\(store.completedFocusSessions) \(String(localized: "today.sessions"))", systemImage: "checkmark.seal")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
@@ -142,11 +146,16 @@ private struct TodayTaskCard: View {
                 Text("\(task.timeFormatted) • \(task.focusDurationMinutes) \(String(localized: "today.minutes"))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             Spacer(minLength: 6)
             Button(action: onStart) {
                 Label(String(localized: "today.start"), systemImage: "play.fill")
                     .font(.caption.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
             }

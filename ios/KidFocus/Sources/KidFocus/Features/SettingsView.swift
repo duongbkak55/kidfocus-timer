@@ -375,6 +375,8 @@ struct SettingsView: View {
                     Task { _ = await notifications.requestAuthorization() }
                 } label: {
                     Text("settings.notifications.ask")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
         }
@@ -410,6 +412,7 @@ private struct ProfileEditorView: View {
                                 .frame(width: 52, height: 52)
                                 .background(avatarEmoji == emoji ? Color.accentColor.opacity(0.25) : .gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -419,7 +422,7 @@ private struct ProfileEditorView: View {
                         Text(AgeBand.fromId(id)?.label ?? id).tag(id)
                     }
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
             }
         }
         .navigationTitle(profileId == nil ? String(localized: "profile.new") : String(localized: "profile.edit"))

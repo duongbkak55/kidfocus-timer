@@ -51,6 +51,7 @@ struct PinEntryView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 PinDots(count: 4, filled: activeCount)
 
@@ -107,58 +108,66 @@ struct PinEntryView: View {
         }
         .sheet(isPresented: $showForgotReset) {
             NavigationStack {
-                VStack(spacing: 20) {
-                    Image(systemName: "key.radiowaves.forward")
-                        .font(.system(size: 48))
-                        .foregroundStyle(.tint)
-                    Text("Đặt lại mã PIN phụ huynh")
-                        .font(.title3.bold())
-                    Text("Giải phép tính dành cho phụ huynh để xoá mã PIN cũ:")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Text("\(mathA) + \(mathB) = ?")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                    TextField("Nhập kết quả", text: $mathInput)
-                        .keyboardType(.numberPad)
-                        .textFieldStyle(.roundedBorder)
-                        .multilineTextAlignment(.center)
-                        .font(.title3)
-                        .frame(maxWidth: 180)
-                    if mathError {
-                        Text("Kết quả chưa đúng, vui lòng thử lại.")
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
-                    Button {
-                        if Int(mathInput.trimmingCharacters(in: .whitespaces)) == mathA + mathB {
-                            store.clearPin()
-                            store.parentUnlocked = true
-                            showForgotReset = false
-                            onSuccess()
-                            dismiss()
-                        } else {
-                            mathError = true
-                            mathA = Int.random(in: 17...49)
-                            mathB = Int.random(in: 16...48)
-                            mathInput = ""
+                ScrollView {
+                    VStack(spacing: 20) {
+                        Image(systemName: "key.radiowaves.forward")
+                            .font(.system(size: 48))
+                            .foregroundStyle(.tint)
+                        Text("Đặt lại mã PIN phụ huynh")
+                            .font(.title3.bold())
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Giải phép tính dành cho phụ huynh để xoá mã PIN cũ:")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("\(mathA) + \(mathB) = ?")
+                            .font(.system(size: 32, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                        TextField("Nhập kết quả", text: $mathInput)
+                            .keyboardType(.numberPad)
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.center)
+                            .font(.title3)
+                            .frame(maxWidth: 180)
+                        if mathError {
+                            Text("Kết quả chưa đúng, vui lòng thử lại.")
+                                .font(.footnote)
+                                .foregroundStyle(.red)
                         }
-                    } label: {
-                        Text("Xác nhận xoá PIN cũ")
-                            .frame(maxWidth: .infinity)
+                        Button {
+                            if Int(mathInput.trimmingCharacters(in: .whitespaces)) == mathA + mathB {
+                                store.clearPin()
+                                store.parentUnlocked = true
+                                showForgotReset = false
+                                onSuccess()
+                                dismiss()
+                            } else {
+                                mathError = true
+                                mathA = Int.random(in: 17...49)
+                                mathB = Int.random(in: 16...48)
+                                mathInput = ""
+                            }
+                        } label: {
+                            Text("Xác nhận xoá PIN cũ")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .padding(.horizontal, 24)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.horizontal, 24)
-                    Spacer()
+                    .frame(maxWidth: .infinity)
+                    .padding()
                 }
-                .padding()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "common.close")) { showForgotReset = false }
                     }
                 }
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
         }
     }
 

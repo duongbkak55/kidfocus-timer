@@ -99,19 +99,26 @@ private struct RoutineRow: View {
         HStack(spacing: 12) {
             Text(routine.emoji).font(.title2)
             VStack(alignment: .leading, spacing: 2) {
-                Text(routine.title).font(.subheadline.bold())
+                Text(routine.title)
+                    .font(.subheadline.bold())
+                    .lineLimit(2)
                 Text("\(String(localized: "routines.deadline")) \(deadline)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Text(statusText)
                 .font(.caption.bold())
                 .foregroundStyle(statusColor)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             if status == "PENDING" || status == "MISSED" {
                 Button(String(localized: "routines.done")) { onComplete() }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
         .contentShape(Rectangle())
@@ -201,7 +208,7 @@ private struct DayMaskPicker: View {
     private let labels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(0..<7, id: \.self) { index in
                 let bit = 1 << index
                 Button {
@@ -209,10 +216,13 @@ private struct DayMaskPicker: View {
                 } label: {
                     Text(labels[index])
                         .font(.caption.bold())
-                        .frame(width: 36, height: 36)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34)
                         .background(mask & bit != 0 ? Color.accentColor : .gray.opacity(0.15), in: Circle())
                         .foregroundStyle(mask & bit != 0 ? .white : .primary)
                 }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -237,6 +247,8 @@ private struct DayLogRow: View {
             Spacer()
             Text(entry.category.rawValue)
                 .font(.caption2)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(.gray.opacity(0.15), in: Capsule())
